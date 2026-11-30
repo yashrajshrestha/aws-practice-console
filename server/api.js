@@ -95,11 +95,46 @@ function readBody(req) {
   })
 }
 
+// Latest posts from the public AWS News Blog feed (fixed URL, cached 30 minutes).
+const BLOG_FEED = 'https://aws.amazon.com/blogs/aws/feed/'
+let blogCache = null // { at, posts }
+
+const decode = (s) =>
+  s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&quot;/g, '"').replace(/&apos;|&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .trim()
+
+async function blogPosts() {
+  if (blogCache && Date.now() - blogCache.at < 30 * 60 * 1000) return blogCache.posts
+  const xml = await (await fetch(BLOG_FEED, { signal: AbortSignal.timeout(8000) })).text()
+  const tag = (item, name) => decode((item.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`)) || [])[1] || '')
+  const posts = (xml.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8).map((item) => ({
+    title: tag(item, 'title'),
+    link: tag(item, 'link'),
+    date: tag(item, 'pubDate'),
+    summary: tag(item, 'description').slice(0, 220)
+  }))
+  const safePosts = posts.filter((p) => p.link.startsWith('https://aws.amazon.com/'))
+  blogCache = { at: Date.now(), posts: safePosts }
+  return safePosts
+}
+
 // Mounted at /api by the dev server.
 export async function apiHandler(req, res) {
   // Only this machine's own page may use the bridge.
   const host = (req.headers.host || '').split(':')[0]
   if (!['127.0.0.1', 'localhost'].includes(host)) return send(res, 403, { error: { name: 'Forbidden', message: 'Local use only' } })
+
+  if (req.method === 'GET' && req.url.startsWith('/blog')) {
+    try {
+      return send(res, 200, { posts: await blogPosts() })
+    } catch (err) {
+      return send(res, 502, { error: { name: 'BlogUnavailable', message: `Could not load the AWS blog feed (${err.message}). Check your internet.` } })
+    }
+  }
 
   try {
     if (req.method === 'GET' && req.url.startsWith('/status')) {

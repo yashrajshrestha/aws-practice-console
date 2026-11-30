@@ -21,4 +21,11 @@ export async function status() {
   return res.ok ? { ok: true, ...data } : { ok: false, message: data.error?.message || 'Bridge error' }
 }
 
+export async function blog() {
+  const res = await fetch('/api/blog')
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error?.message || 'Could not load the AWS blog')
+  return data.posts || []
+}
+
 export const tagName = (tags) => (tags || []).find((t) => t.Key === 'Name')?.Value || ''

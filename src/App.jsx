@@ -28,6 +28,26 @@ function usePath() {
   return path
 }
 
+// --- "Recently visited" on the dashboard (kept in this browser only)
+const RECENT_KEY = 'practice-console-recent'
+const TITLES = { '/ec2': 'EC2 instances', '/ec2/launch': 'Launch instance', '/s3': 'S3 buckets', '/vpc': 'VPCs and subnets', '/vpc/create': 'Create VPC' }
+const titleFor = (path) => TITLES[path] || (path.startsWith('/s3/') ? `S3: ${decodeURIComponent(path.slice(4))}` : null)
+export function recentPages() {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY)) || []
+  } catch {
+    return []
+  }
+}
+function remember(path) {
+  const title = titleFor(path)
+  if (!title) return
+  try {
+    const list = [{ path, title }, ...recentPages().filter((r) => r.path !== path)].slice(0, 6)
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list))
+  } catch {}
+}
+
 // --- page-level messages (the green/red bars at the top)
 const NotifyContext = createContext(() => {})
 export const useNotify = () => useContext(NotifyContext)
@@ -62,7 +82,7 @@ function route(path) {
   if (path.startsWith('/s3/')) return { page: <BucketObjects bucket={decodeURIComponent(path.slice(4))} />, nav: '#/s3', type: 'table' }
   if (path === '/vpc/create') return { page: <CreateVpc />, nav: '#/vpc/create', type: 'form' }
   if (path === '/vpc') return { page: <Network />, nav: '#/vpc', type: 'table' }
-  return { page: <Home />, nav: '#/', type: 'default' }
+  return { page: <Home />, nav: '#/', type: 'dashboard' }
 }
 
 export default function App() {
@@ -81,6 +101,7 @@ export default function App() {
 
   useEffect(() => {
     status().then(setEmu)
+    remember(path)
   }, [path])
 
   const current = route(path)
