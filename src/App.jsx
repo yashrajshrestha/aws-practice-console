@@ -1,0 +1,122 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import AppLayout from '@cloudscape-design/components/app-layout'
+import TopNavigation from '@cloudscape-design/components/top-navigation'
+import SideNavigation from '@cloudscape-design/components/side-navigation'
+import Flashbar from '@cloudscape-design/components/flashbar'
+import HelpPanel from '@cloudscape-design/components/help-panel'
+import { status } from './api.js'
+import Home from './pages/Home.jsx'
+import Instances from './pages/Instances.jsx'
+import LaunchInstance from './pages/LaunchInstance.jsx'
+import Buckets from './pages/Buckets.jsx'
+import BucketObjects from './pages/BucketObjects.jsx'
+import Network from './pages/Network.jsx'
+import CreateVpc from './pages/CreateVpc.jsx'
+
+// --- tiny hash router: #/ec2, #/s3/my-bucket ...
+const currentPath = () => window.location.hash.replace(/^#/, '') || '/'
+export const go = (path) => {
+  window.location.hash = path
+}
+function usePath() {
+  const [path, setPath] = useState(currentPath())
+  useEffect(() => {
+    const onChange = () => setPath(currentPath())
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return path
+}
+
+// --- page-level messages (the green/red bars at the top)
+const NotifyContext = createContext(() => {})
+export const useNotify = () => useContext(NotifyContext)
+
+// Each page can set the "Exam notes" side panel.
+const HelpContext = createContext(() => {})
+export const useHelp = (title, body) => {
+  const setHelp = useContext(HelpContext)
+  useEffect(() => {
+    setHelp({ title, body })
+    return () => setHelp(null)
+  }, [title])
+}
+
+const NAV = [
+  { type: 'link', text: 'Console home', href: '#/' },
+  { type: 'section', text: 'Compute', items: [
+    { type: 'link', text: 'EC2 instances', href: '#/ec2' },
+    { type: 'link', text: 'Launch instance', href: '#/ec2/launch' }
+  ] },
+  { type: 'section', text: 'Storage', items: [{ type: 'link', text: 'S3 buckets', href: '#/s3' }] },
+  { type: 'section', text: 'Networking', items: [
+    { type: 'link', text: 'VPCs and subnets', href: '#/vpc' },
+    { type: 'link', text: 'Create VPC', href: '#/vpc/create' }
+  ] }
+]
+
+function route(path) {
+  if (path === '/ec2') return { page: <Instances />, nav: '#/ec2', type: 'table' }
+  if (path === '/ec2/launch') return { page: <LaunchInstance />, nav: '#/ec2/launch', type: 'wizard' }
+  if (path === '/s3') return { page: <Buckets />, nav: '#/s3', type: 'table' }
+  if (path.startsWith('/s3/')) return { page: <BucketObjects bucket={decodeURIComponent(path.slice(4))} />, nav: '#/s3', type: 'table' }
+  if (path === '/vpc/create') return { page: <CreateVpc />, nav: '#/vpc/create', type: 'form' }
+  if (path === '/vpc') return { page: <Network />, nav: '#/vpc', type: 'table' }
+  return { page: <Home />, nav: '#/', type: 'default' }
+}
+
+export default function App() {
+  const path = usePath()
+  const [flashes, setFlashes] = useState([])
+  const [help, setHelp] = useState(null)
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [emu, setEmu] = useState(null)
+
+  const notify = useCallback((type, content) => {
+    const id = String(Date.now() + Math.random())
+    const dismiss = () => setFlashes((list) => list.filter((f) => f.id !== id))
+    setFlashes((list) => [{ id, type, content, dismissible: true, onDismiss: dismiss }, ...list].slice(0, 3))
+    if (type === 'success') setTimeout(dismiss, 6000)
+  }, [])
+
+  useEffect(() => {
+    status().then(setEmu)
+  }, [path])
+
+  const current = route(path)
+  const down = emu && !emu.ok
+
+  return (
+    <NotifyContext.Provider value={notify}>
+      <HelpContext.Provider value={setHelp}>
+        <div id="top-nav">
+          <TopNavigation
+            identity={{ href: '#/', title: 'Practice Console' }}
+            utilities={[
+              { type: 'button', text: 'Local emulator, not real AWS', iconName: 'status-info', disableUtilityCollapse: true },
+              { type: 'button', text: down ? 'Emulator offline' : 'Account 000000000000 · us-east-1', iconName: down ? 'status-negative' : 'status-positive' }
+            ]}
+          />
+        </div>
+        <AppLayout
+          headerSelector="#top-nav"
+          contentType={current.type}
+          navigation={<SideNavigation header={{ href: '#/', text: 'Services' }} activeHref={current.nav} items={NAV} />}
+          notifications={
+            <Flashbar
+              items={[
+                ...(down ? [{ id: 'down', type: 'error', header: 'Emulator offline', content: emu.message }] : []),
+                ...flashes
+              ]}
+            />
+          }
+          tools={help ? <HelpPanel header={<h2>{help.title}</h2>}>{help.body}</HelpPanel> : undefined}
+          toolsHide={!help}
+          toolsOpen={toolsOpen}
+          onToolsChange={({ detail }) => setToolsOpen(detail.open)}
+          content={current.page}
+        />
+      </HelpContext.Provider>
+    </NotifyContext.Provider>
+  )
+}
