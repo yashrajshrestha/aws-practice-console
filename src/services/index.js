@@ -12,6 +12,7 @@ import lambda from './lambda.jsx'
 import messaging from './messaging.jsx'
 import cloudwatch from './cloudwatch.jsx'
 import edge from './edge.jsx'
+import secrets from './secrets.jsx'
 
-const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...messaging, cloudwatch]
+const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...messaging, cloudwatch, ...secrets]
 export default SERVICES

@@ -21,7 +21,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 10. CloudWatch: metrics, alarms, log groups
 - [x] 11. Route 53: hosted zones, records, routing policies, health checks
 - [x] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
-- [ ] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
+- [x] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
 - [ ] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
 - [ ] 15. API Gateway, EventBridge, Step Functions
 - [ ] 16. EFS, ECS/ECR, Kinesis, CloudTrail, AWS Organizations (SCPs), Backup
@@ -86,4 +86,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: distributions list; create distribution (S3 origin with automatic OAC and bucket policy, ALB or custom origin; viewer protocol policy, allowed methods, managed cache policies, price class, root object; 2026 flat-rate plans note); distribution page (domain with local open link, origins, behaviors, invalidations, JSON), enable/disable, delete only when disabled.
 - Emulator serves distributions on 127.0.0.1:<port>: OAC + bucket policy returned index.html (200), redirect-to-https returns 301 over HTTP, errors are cached until invalidated.
 - Next ideas: additional behaviors (path patterns), signed URLs, geo restriction, CloudFront Functions editor, flat-rate plan selector.
+
+### 13. KMS and Secrets Manager (done 2026-12-02)
+- Built: KMS customer managed / AWS managed keys, create key (symmetric/asymmetric, multi-Region, alias, rotation), key page (encrypt/decrypt playground with encryption context, envelope encryption data key, key policy editor, rotation toggle + rotate now, aliases, disable/enable, schedule/cancel deletion); Secrets Manager (store database or key/value secret with generated password and optional customer key, retrieve, save new version, versions with staging labels, rotation with Lambda incl. automatic invoke permission, replication, resource policy, delete with recovery window and restore); Systems Manager Parameter Store (String/StringList/SecureString, decrypt, history).
+- Emulator: encryption context enforced, disabled keys refuse use, PendingDeletion dates, rotation needs secretsmanager.amazonaws.com on the function, replicas block deletion.
+- Next ideas: grants, key policy simulator, CloudHSM explainer, ACM certificates.
 
