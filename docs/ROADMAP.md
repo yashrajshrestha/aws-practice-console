@@ -23,7 +23,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
 - [x] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
 - [x] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
-- [ ] 15. API Gateway, EventBridge, Step Functions
+- [x] 15. API Gateway, EventBridge, Step Functions
 - [ ] 16. EFS, ECS/ECR, Kinesis, CloudTrail, AWS Organizations (SCPs), Backup
 
 ## Notes per service
@@ -96,4 +96,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: IAM dashboard (resource counts, root recommendations, credential report table), users (create with groups or direct policies, permissions boundary, console access with a generated one-time password), user page (attached/inline policies, boundary set/remove with action simulation, groups, console access, virtual MFA with seed and practice TOTP fill, access keys create/deactivate/delete with the 2-key limit), user groups (create with members and policies, detail), account settings (password policy). IAM side menu now groups Dashboard, User groups, Users, Roles, Policies, Account settings.
 - Emulator: 2 access keys per user, MFA codes validated (expired codes rejected), boundaries evaluated in SimulatePrincipalPolicy, credential report. ListMFADevices is not implemented (falls back to ListVirtualMFADevices).
 - Next ideas: IAM Identity Center explainer, Access Analyzer, root access management.
+
+### 15. API Gateway, EventBridge, Step Functions (done 2026-12-02)
+- Built: API Gateway REST APIs (Regional/Edge/Private), resources, methods with Lambda proxy (invoke permission added) or Mock, Test method (TestInvokeMethod), deploy to stages with invoke URLs; EventBridge rules (event pattern with content filter, or schedule), targets SQS/Lambda/SNS with permissions added, enable/disable, Send events page; Step Functions (Hello world and Invoke-Lambda templates with retry + Choice, Standard/Express, role created with or without lambda:InvokeFunction), start executions, live event history, failure cause, definition view.
+- Emulator: deployed stages answer on https://<api>.execute-api.localhost.localstack.cloud:9297/<stage>; undeployed stages return 403; EventBridge numeric filters work; Step Functions really invokes Lambda and reports AccessDenied when the role lacks permission.
+- Next ideas: HTTP APIs (v2), usage plans and API keys page, EventBridge Scheduler and archives, Map/Parallel states.
 
