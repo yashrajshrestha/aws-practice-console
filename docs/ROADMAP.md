@@ -19,8 +19,8 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 8. Lambda: functions, triggers, environment variables, execution role
 - [x] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
 - [x] 10. CloudWatch: metrics, alarms, log groups
-- [ ] 11. Route 53: hosted zones, records, routing policies, health checks
-- [ ] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
+- [x] 11. Route 53: hosted zones, records, routing policies, health checks
+- [x] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
 - [ ] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
 - [ ] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
 - [ ] 15. API Gateway, EventBridge, Step Functions
@@ -77,4 +77,13 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: All metrics (namespace filter, search, line chart with statistic and time range, publish custom metric, create alarm from metric), alarms (list with state, M-of-N conditions, create with statistic/percentile, period, operator, datapoints, missing data treatment, SNS actions; detail with graph + threshold line and history; set state to test), dashboards (create from metrics, render widgets from the JSON body, source view), log groups (create with retention and log class, streams and events, write test event, filter pattern search, metric filters, retention), Logs Insights (sample queries incl. Lambda REPORT lines).
 - Emulator: service metrics appear automatically; alarms evaluate for real (OK / ALARM with AWS reason text) and fire SNS actions; Logs Insights returns results. Bridge now converts StartTime/EndTime/Timestamp strings to dates.
 - Next ideas: composite alarm form, anomaly detection, CloudWatch agent explainer, Log Analytics (2026).
+
+### 11. Route 53 (done 2026-12-02)
+- Built: hosted zones (public / private with VPC), zone page with records table (routing policy, differentiator, alias, value, TTL, health check, delete), create record (A/AAAA/CNAME/MX/TXT/CAA; alias to load balancers and CloudFront; simple, weighted, latency, failover, geolocation, multivalue; health check), Test record (TestDNSAnswer); health checks list/create with live status.
+- Emulator: enforces no CNAME at the zone apex, answers TestDNSAnswer, health checks really connect.
+
+### 12. CloudFront (done 2026-12-02)
+- Built: distributions list; create distribution (S3 origin with automatic OAC and bucket policy, ALB or custom origin; viewer protocol policy, allowed methods, managed cache policies, price class, root object; 2026 flat-rate plans note); distribution page (domain with local open link, origins, behaviors, invalidations, JSON), enable/disable, delete only when disabled.
+- Emulator serves distributions on 127.0.0.1:<port>: OAC + bucket policy returned index.html (200), redirect-to-https returns 301 over HTTP, errors are cached until invalidated.
+- Next ideas: additional behaviors (path patterns), signed URLs, geo restriction, CloudFront Functions editor, flat-rate plan selector.
 
