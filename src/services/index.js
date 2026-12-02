@@ -6,6 +6,7 @@ import ec2 from './ec2.jsx'
 import elb from './elb.jsx'
 import asg from './asg.jsx'
 import rds from './rds.jsx'
+import dynamodb from './dynamodb.jsx'
 
-const SERVICES = [ec2, elb, asg, rds, vpc]
+const SERVICES = [ec2, elb, asg, rds, dynamodb, vpc]
 export default SERVICES

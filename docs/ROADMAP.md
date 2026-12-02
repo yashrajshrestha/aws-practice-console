@@ -14,7 +14,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 3. Elastic Load Balancing: ALB, NLB, target groups, listeners
 - [x] 4. Auto Scaling: groups, launch templates, scaling policies
 - [x] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
-- [ ] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
+- [x] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
 - [ ] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
 - [ ] 8. Lambda: functions, triggers, environment variables, execution role
 - [ ] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
@@ -52,4 +52,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: databases list (instances + Aurora clusters, roles), Standard create (Aurora MySQL/PostgreSQL, MySQL, PostgreSQL, MariaDB; versions from the emulator incl. PostgreSQL 18 and MySQL 8.4; templates; Single-AZ / Multi-AZ instance / Multi-AZ cluster; Secrets Manager or self-managed password; gp3/io2 with storage autoscaling; subnet group, public access, security groups; backups, encryption, deletion protection), detail (endpoint, real-port note, security groups, master secret, configuration, backups and snapshots), actions (read replica, promote, snapshot, modify, stop/start, reboot, reboot with failover, point-in-time restore), Aurora cluster page (writer/reader endpoints, add reader), snapshots (restore to new DB, encrypted copy), subnet groups, parameter groups, delete with final snapshot.
 - Emulator: databases really listen on 127.0.0.1:<port> (MySQL 8.4.4 handshake verified); managed master secrets; Blue/Green exists via API. Not implemented: RestoreDBInstanceToPointInTime (real error shown).
 - Next ideas: RDS Proxy page, Blue/Green deployments page, Multi-AZ DB cluster details.
+
+### 6. DynamoDB (done 2026-12-02)
+- Built: tables list; create table (partition/sort keys with types, on-demand or provisioned RCU/WCU, Standard / Standard-IA, optional GSI, stream, deletion protection); table page with item explorer (scan or query on table or index, sort-key operators, create/edit/delete items as plain JSON), indexes (create/delete GSI, LSI note), backups (on-demand, restore to new table, export to S3), global tables (add replica Region; waits for ACTIVE), additional settings (switch capacity mode, TTL, PITR, deletion protection, stream); PartiQL editor.
+- Emulator: async CREATING/UPDATING states, reserved-word validation, GSI queries, PartiQL, TTL, PITR, backups, streams, replicas (ACTIVE), warm throughput all work.
+- Next ideas: DAX explainer, MRSC (multi-Region strong consistency) option, auto scaling for provisioned capacity.
 
