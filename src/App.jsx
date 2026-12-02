@@ -69,12 +69,7 @@ const BASE = {
     { type: 'link', text: 'VPCs and subnets', href: '#/vpc' },
     { type: 'link', text: 'Create VPC', href: '#/vpc/create' }
   ],
-  'Security, identity': [
-    { type: 'link', text: 'IAM roles', href: '#/iam/roles' },
-    { type: 'link', text: 'Create role', href: '#/iam/roles/create' },
-    { type: 'link', text: 'IAM policies', href: '#/iam/policies' },
-    { type: 'link', text: 'Create policy', href: '#/iam/policies/create' }
-  ]
+  'Security, identity': []
 }
 const NAV = [
   { type: 'link', text: 'Console home', href: '#/' },

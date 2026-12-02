@@ -22,7 +22,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 11. Route 53: hosted zones, records, routing policies, health checks
 - [x] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
 - [x] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
-- [ ] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
+- [x] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
 - [ ] 15. API Gateway, EventBridge, Step Functions
 - [ ] 16. EFS, ECS/ECR, Kinesis, CloudTrail, AWS Organizations (SCPs), Backup
 
@@ -91,4 +91,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: KMS customer managed / AWS managed keys, create key (symmetric/asymmetric, multi-Region, alias, rotation), key page (encrypt/decrypt playground with encryption context, envelope encryption data key, key policy editor, rotation toggle + rotate now, aliases, disable/enable, schedule/cancel deletion); Secrets Manager (store database or key/value secret with generated password and optional customer key, retrieve, save new version, versions with staging labels, rotation with Lambda incl. automatic invoke permission, replication, resource policy, delete with recovery window and restore); Systems Manager Parameter Store (String/StringList/SecureString, decrypt, history).
 - Emulator: encryption context enforced, disabled keys refuse use, PendingDeletion dates, rotation needs secretsmanager.amazonaws.com on the function, replicas block deletion.
 - Next ideas: grants, key policy simulator, CloudHSM explainer, ACM certificates.
+
+### 14. IAM complete (done 2026-12-02)
+- Built: IAM dashboard (resource counts, root recommendations, credential report table), users (create with groups or direct policies, permissions boundary, console access with a generated one-time password), user page (attached/inline policies, boundary set/remove with action simulation, groups, console access, virtual MFA with seed and practice TOTP fill, access keys create/deactivate/delete with the 2-key limit), user groups (create with members and policies, detail), account settings (password policy). IAM side menu now groups Dashboard, User groups, Users, Roles, Policies, Account settings.
+- Emulator: 2 access keys per user, MFA codes validated (expired codes rejected), boundaries evaluated in SimulatePrincipalPolicy, credential report. ListMFADevices is not implemented (falls back to ListVirtualMFADevices).
+- Next ideas: IAM Identity Center explainer, Access Analyzer, root access management.
 
