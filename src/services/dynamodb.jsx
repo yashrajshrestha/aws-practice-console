@@ -257,21 +257,21 @@ function Explorer({ table }) {
   return (
     <SpaceBetween size="l">
       <Container header={<Header variant="h2" description="Scan reads everything; Query uses the key and is far cheaper.">Scan or query items</Header>}>
-        <SpaceBetween size="m">
-          <ColumnLayout columns={2}>
+        <div style={{ display: 'grid', gap: 16 }}>
+          <ColumnLayout key="mode" columns={2}>
             <SegmentedControl selectedId={mode} onChange={({ detail }) => setMode(detail.selectedId)} options={[{ id: 'scan', text: 'Scan' }, { id: 'query', text: 'Query' }]} />
             <Select selectedOption={index} onChange={({ detail }) => setIndex(detail.selectedOption)} options={indexes} ariaLabel="Table or index" />
           </ColumnLayout>
           {mode === 'query' && (
-            <ColumnLayout columns={3}>
+            <ColumnLayout key="query" columns={3}>
               <FormField label={`${qpk} (partition key)`}><Input value={pkVal} onChange={({ detail }) => setPkVal(detail.value)} /></FormField>
               {qsk && <FormField label={`${qsk} (sort key)`}><Select selectedOption={skOp} onChange={({ detail }) => setSkOp(detail.selectedOption)} options={[{ value: '=', label: 'Equal to' }, { value: '<', label: 'Less than' }, { value: '>', label: 'Greater than' }, { value: 'begins_with', label: 'Begins with' }]} /></FormField>}
               {qsk && <FormField label="Sort key value (optional)"><Input value={skVal} onChange={({ detail }) => setSkVal(detail.value)} /></FormField>}
             </ColumnLayout>
           )}
-          <Button variant="primary" onClick={run}>Run</Button>
+          <div><Button variant="primary" onClick={run}>Run</Button></div>
           {stats && <Box color="text-body-secondary">{stats}</Box>}
-        </SpaceBetween>
+        </div>
       </Container>
       <Table
         items={items || []}

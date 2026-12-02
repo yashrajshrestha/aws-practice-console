@@ -13,5 +13,11 @@ const emulatorBridge = () => ({
 export default defineConfig({
   plugins: [react(), emulatorBridge()],
   // Listen on this machine only, never on the network.
-  server: { host: '127.0.0.1', port: 5180, strictPort: true }
+  server: {
+    host: '127.0.0.1',
+    port: 5180,
+    strictPort: true,
+    // Edits saved from Windows into WSL do not raise file events, so poll for changes.
+    watch: { usePolling: true, interval: 500 }
+  }
 })
