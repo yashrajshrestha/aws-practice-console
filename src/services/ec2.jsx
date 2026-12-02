@@ -537,7 +537,7 @@ const ltFields = [
   { id: 'ami', label: 'AMI', type: 'select', required: true, loadOptions: async () => ((await aws('ec2', 'DescribeImages', { Owners: ['amazon'] })).Images || []).map((i) => ({ value: i.ImageId, label: i.Name, description: `${i.ImageId} · ${i.Architecture}` })) },
   { id: 'type', label: 'Instance type', type: 'select', default: 't3.micro', options: TYPES },
   { id: 'key', label: 'Key pair', type: 'select', loadOptions: async () => ((await aws('ec2', 'DescribeKeyPairs')).KeyPairs || []).map((k) => ({ value: k.KeyName, label: k.KeyName })), description: 'Optional. Leave empty to use Session Manager only.' },
-  { id: 'sgs', label: 'Security groups', type: 'multiselect', loadOptions: loaders.securityGroups },
+  { id: 'sgs', label: 'Security groups', type: 'multiselect', loadOptions: () => loaders.securityGroups() },
   { id: 'profile', label: 'IAM instance profile', type: 'select', loadOptions: async () => ((await aws('iam', 'ListInstanceProfiles')).InstanceProfiles || []).map((p) => ({ value: p.Arn, label: p.InstanceProfileName })) },
   { id: 'imds', label: 'Metadata version', type: 'radio', default: 'required', options: [{ value: 'required', label: 'V2 only (token required)', description: 'Recommended. Blocks SSRF-style credential theft.' }, { value: 'optional', label: 'V1 and V2' }] },
   { id: 'userdata', label: 'User data', type: 'code', rows: 6, placeholder: '#!/bin/bash\ndnf install -y nginx\nsystemctl enable --now nginx', description: 'Runs once as root at first boot.' }

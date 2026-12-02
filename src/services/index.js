@@ -3,6 +3,7 @@
 // tasks?: [{ title, sub, href, check: async () => boolean }] }
 import vpc from './vpc.jsx'
 import ec2 from './ec2.jsx'
+import elb from './elb.jsx'
 
-const SERVICES = [ec2, vpc]
+const SERVICES = [ec2, elb, vpc]
 export default SERVICES

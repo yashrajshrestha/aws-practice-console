@@ -11,7 +11,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 
 - [x] 1. VPC (complete): route tables, internet gateways, NAT gateways, security groups, NACLs, VPC endpoints, peering
 - [x] 2. EC2 extras: security groups, key pairs, AMIs, EBS volumes and snapshots, Elastic IPs, launch templates
-- [ ] 3. Elastic Load Balancing: ALB, NLB, target groups, listeners
+- [x] 3. Elastic Load Balancing: ALB, NLB, target groups, listeners
 - [ ] 4. Auto Scaling: groups, launch templates, scaling policies
 - [ ] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
 - [ ] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
@@ -37,4 +37,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: key pairs (create with .pem/.ppk download, import with private-key guard), AMI catalog (Amazon / owned, launch from AMI into the wizard), EBS volumes (all types, gp3 IOPS/throughput, attach in same AZ, Elastic Volumes grow-only, snapshot), snapshots (encrypted copy, restore to volume), Elastic IPs (allocate, associate, disassociate, release), launch templates (versions, default version, IMDSv2, user data, launch from template), placement groups (cluster/spread/partition), instance types browser (all 1,437, current generation first).
 - Emulator gaps: CreateImage not implemented (real error shown); CreateVolume from a snapshot reports the snapshot as missing.
 - Next ideas: Spot requests, Savings Plans explainer, Allowed AMIs, Recycle Bin.
+
+### 3. Elastic Load Balancing (done 2026-12-02)
+- Built: type chooser (ALB, NLB, GWLB shown as not practised), create ALB/NLB (scheme, 2+ AZ mappings, security groups, first listener), detail with listeners and priority rules (path/host/method/source-ip; forward, redirect to HTTPS, fixed response), network mapping, security, attributes (deletion protection, idle timeout, HTTP/2, cross-zone for NLB); target groups (instance/ip/lambda/alb types, health checks, register/deregister with VPC check, stickiness, deregistration delay).
+- The emulator really serves ALBs on 127.0.0.1:<port>: rules answer (fixed 503 tested), forwards return 502 because targets have no web server. Target health goes unused -> healthy once a listener uses the group. Deletion protection blocks deletes.
+- Next ideas: NLB listener rules and weighted target groups (2025-26), HTTPS with ACM page, ALB access logs to CloudWatch Logs.
 
