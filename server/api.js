@@ -16,6 +16,29 @@ import * as s3 from '@aws-sdk/client-s3'
 import * as iam from '@aws-sdk/client-iam'
 import * as ssm from '@aws-sdk/client-ssm'
 import * as sts from '@aws-sdk/client-sts'
+import * as elbv2 from '@aws-sdk/client-elastic-load-balancing-v2'
+import * as autoscaling from '@aws-sdk/client-auto-scaling'
+import * as rds from '@aws-sdk/client-rds'
+import * as dynamodb from '@aws-sdk/client-dynamodb'
+import * as lambda from '@aws-sdk/client-lambda'
+import * as sqs from '@aws-sdk/client-sqs'
+import * as sns from '@aws-sdk/client-sns'
+import * as cloudwatch from '@aws-sdk/client-cloudwatch'
+import * as logs from '@aws-sdk/client-cloudwatch-logs'
+import * as route53 from '@aws-sdk/client-route-53'
+import * as cloudfront from '@aws-sdk/client-cloudfront'
+import * as kms from '@aws-sdk/client-kms'
+import * as secretsmanager from '@aws-sdk/client-secrets-manager'
+import * as apigateway from '@aws-sdk/client-api-gateway'
+import * as events from '@aws-sdk/client-eventbridge'
+import * as sfn from '@aws-sdk/client-sfn'
+import * as efs from '@aws-sdk/client-efs'
+import * as ecs from '@aws-sdk/client-ecs'
+import * as ecr from '@aws-sdk/client-ecr'
+import * as kinesis from '@aws-sdk/client-kinesis'
+import * as cloudtrail from '@aws-sdk/client-cloudtrail'
+import * as organizations from '@aws-sdk/client-organizations'
+import * as backup from '@aws-sdk/client-backup'
 
 const PORT = process.env.AWS_EMU_PORT || '9297'
 const DIR = path.join(os.homedir(), '.aws', 'emulator', PORT)
@@ -27,7 +50,51 @@ const SERVICES = {
   s3: { mod: s3, Client: s3.S3Client, extra: { forcePathStyle: true } },
   iam: { mod: iam, Client: iam.IAMClient },
   ssm: { mod: ssm, Client: ssm.SSMClient },
-  sts: { mod: sts, Client: sts.STSClient }
+  sts: { mod: sts, Client: sts.STSClient },
+  elbv2: { mod: elbv2, Client: elbv2.ElasticLoadBalancingV2Client },
+  autoscaling: { mod: autoscaling, Client: autoscaling.AutoScalingClient },
+  rds: { mod: rds, Client: rds.RDSClient },
+  dynamodb: { mod: dynamodb, Client: dynamodb.DynamoDBClient },
+  lambda: { mod: lambda, Client: lambda.LambdaClient },
+  sqs: { mod: sqs, Client: sqs.SQSClient },
+  sns: { mod: sns, Client: sns.SNSClient },
+  cloudwatch: { mod: cloudwatch, Client: cloudwatch.CloudWatchClient },
+  logs: { mod: logs, Client: logs.CloudWatchLogsClient },
+  route53: { mod: route53, Client: route53.Route53Client },
+  cloudfront: { mod: cloudfront, Client: cloudfront.CloudFrontClient },
+  kms: { mod: kms, Client: kms.KMSClient },
+  secretsmanager: { mod: secretsmanager, Client: secretsmanager.SecretsManagerClient },
+  apigateway: { mod: apigateway, Client: apigateway.APIGatewayClient },
+  events: { mod: events, Client: events.EventBridgeClient },
+  sfn: { mod: sfn, Client: sfn.SFNClient },
+  efs: { mod: efs, Client: efs.EFSClient },
+  ecs: { mod: ecs, Client: ecs.ECSClient },
+  ecr: { mod: ecr, Client: ecr.ECRClient },
+  kinesis: { mod: kinesis, Client: kinesis.KinesisClient },
+  cloudtrail: { mod: cloudtrail, Client: cloudtrail.CloudTrailClient },
+  organizations: { mod: organizations, Client: organizations.OrganizationsClient },
+  backup: { mod: backup, Client: backup.BackupClient }
+}
+
+// Binary values travel as { $base64: '...' } in both directions (Lambda zips, KMS blobs, S3 bodies).
+function decodeBinary(value) {
+  if (Array.isArray(value)) return value.map(decodeBinary)
+  if (value && typeof value === 'object') {
+    if (typeof value.$base64 === 'string' && Object.keys(value).length === 1) return Buffer.from(value.$base64, 'base64')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, decodeBinary(v)]))
+  }
+  return value
+}
+
+async function encodeBinary(value, depth = 0) {
+  if (depth > 20 || value === null || typeof value !== 'object') return value
+  if (value instanceof Uint8Array) return { $base64: Buffer.from(value).toString('base64') }
+  if (typeof value.transformToByteArray === 'function') return { $base64: Buffer.from(await value.transformToByteArray()).toString('base64') }
+  if (value instanceof Date) return value
+  if (Array.isArray(value)) return Promise.all(value.map((v) => encodeBinary(v, depth + 1)))
+  const out = {}
+  for (const [k, v] of Object.entries(value)) out[k] = await encodeBinary(v, depth + 1)
+  return out
 }
 
 let cache = null // { mtime, clients }
@@ -145,7 +212,8 @@ export async function apiHandler(req, res) {
     // A custom header that plain cross-site forms cannot send.
     if (req.headers['x-practice-console'] !== '1') return send(res, 403, { error: { name: 'Forbidden', message: 'Missing header' } })
 
-    const { service, command, input = {} } = JSON.parse((await readBody(req)) || '{}')
+    const { service, command, input: rawInput = {} } = JSON.parse((await readBody(req)) || '{}')
+    const input = decodeBinary(rawInput)
     const svc = SERVICES[service]
     if (!svc) return send(res, 400, { error: { name: 'BadRequest', message: `Unknown service: ${service}` } })
     if (!/^[A-Z][A-Za-z0-9]+$/.test(command || '')) return send(res, 400, { error: { name: 'BadRequest', message: 'Bad command name' } })
@@ -160,7 +228,7 @@ export async function apiHandler(req, res) {
 
     const clients = await getClients()
     const { $metadata, ...result } = await clients[service].send(new Command(input))
-    send(res, 200, result)
+    send(res, 200, await encodeBinary(result))
   } catch (err) {
     if (err.name === 'EmulatorNotFound' || err.code === 'ECONNREFUSED') cache = null
     const e = friendly(err)

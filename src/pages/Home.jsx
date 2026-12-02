@@ -14,6 +14,7 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Spinner from '@cloudscape-design/components/spinner'
 import { aws, blog, status } from '../api.js'
 import { recentPages } from '../App.jsx'
+import REGISTRY from '../services/index.js'
 
 // Rough us-east-1 on-demand prices (USD). For learning only.
 const PRICE = { 't3.micro': 0.0104, 'm5.large': 0.096, 'c5.large': 0.085, 'r5.large': 0.126 }
@@ -28,6 +29,7 @@ const SERVICES = {
   vpc: { name: 'VPC', color: '#8C4FFF', href: '#/vpc' },
   iam: { name: 'IAM', color: '#DD344C', href: '#/iam/roles' }
 }
+for (const s of REGISTRY) if (s.home) SERVICES[s.home.key] = s.home
 
 const TIPS = [
   ['Stopped is not free', 'A stopped EC2 instance has no compute charge, but its EBS disks and Elastic IPs still bill.'],
@@ -225,6 +227,13 @@ function BuildASolution({ d }) {
     ['Give an app permissions', 'With an IAM role · 2 mins', !!d?.roles.length, '#/iam/roles/create'],
     ['Write a least-privilege policy', 'With the IAM policy editor · 5 mins', !!d?.policies.length, '#/iam/policies/create']
   ]
+  const [extra, setExtra] = useState({})
+  const registryTasks = REGISTRY.flatMap((s) => s.tasks || [])
+  useEffect(() => {
+    for (const t of registryTasks) t.check?.().then((ok) => setExtra((x) => ({ ...x, [t.title]: ok }))).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d])
+  for (const t of registryTasks) tasks.push([t.title, t.sub, !!extra[t.title], t.href])
   return (
     <Container fitHeight header={<Header variant="h2" description="Start building with simple wizards.">Build a solution</Header>}>
       <SpaceBetween size="s">

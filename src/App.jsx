@@ -18,6 +18,7 @@ import RoleDetail from './pages/RoleDetail.jsx'
 import Policies from './pages/Policies.jsx'
 import InstanceDetail from './pages/InstanceDetail.jsx'
 import PolicyEditor from './pages/PolicyEditor.jsx'
+import SERVICES from './services/index.js'
 
 // --- tiny hash router: #/ec2, #/s3/my-bucket ...
 const currentPath = () => window.location.hash.replace(/^#/, '') || '/'
@@ -37,8 +38,21 @@ function usePath() {
 // --- "Recently visited" on the dashboard (kept in this browser only)
 const RECENT_KEY = 'practice-console-recent'
 const TITLES = { '/ec2': 'EC2 instances', '/ec2/launch': 'Launch instance', '/s3': 'S3 buckets', '/vpc': 'VPCs and subnets', '/vpc/create': 'Create VPC', '/iam/roles': 'IAM roles', '/iam/roles/create': 'Create role', '/iam/policies': 'IAM policies', '/iam/policies/create': 'Create policy' }
+function registryRoute(path) {
+  for (const svc of SERVICES) {
+    for (const r of svc.routes) {
+      const m = path.match(r.match)
+      if (m) return { r, m }
+    }
+  }
+  return null
+}
 const titleFor = (path) =>
   TITLES[path] ||
+  (() => {
+    const hit = registryRoute(path)
+    return hit?.r.title ? (typeof hit.r.title === 'function' ? hit.r.title(hit.m) : hit.r.title) : null
+  })() ||
   (path.startsWith('/ec2/i-') ? `EC2: ${path.slice(5)}` : path.startsWith('/s3/') ? `S3: ${decodeURIComponent(path.slice(4))}` : path.startsWith('/iam/roles/') ? `IAM role: ${decodeURIComponent(path.slice(11))}` : null)
 export function recentPages() {
   try {
@@ -65,31 +79,46 @@ const HelpContext = createContext(() => {})
 export const useHelp = (title, body) => {
   const setHelp = useContext(HelpContext)
   useEffect(() => {
+    if (!title) return undefined
     setHelp({ title, body })
     return () => setHelp(null)
   }, [title])
 }
 
-const NAV = [
-  { type: 'link', text: 'Console home', href: '#/' },
-  { type: 'section', text: 'Compute', items: [
+// Side navigation: sections in console order, filled from the base pages and the service registry.
+const SECTIONS = ['Compute', 'Containers', 'Storage', 'Database', 'Networking and content delivery', 'Application integration', 'Management and governance', 'Security, identity']
+const BASE = {
+  Compute: [
     { type: 'link', text: 'EC2 instances', href: '#/ec2' },
     { type: 'link', text: 'Launch instance', href: '#/ec2/launch' }
-  ] },
-  { type: 'section', text: 'Storage', items: [{ type: 'link', text: 'S3 buckets', href: '#/s3' }] },
-  { type: 'section', text: 'Networking', items: [
+  ],
+  Storage: [{ type: 'link', text: 'S3 buckets', href: '#/s3' }],
+  'Networking and content delivery': [
     { type: 'link', text: 'VPCs and subnets', href: '#/vpc' },
     { type: 'link', text: 'Create VPC', href: '#/vpc/create' }
-  ] },
-  { type: 'section', text: 'Security, identity', items: [
+  ],
+  'Security, identity': [
     { type: 'link', text: 'IAM roles', href: '#/iam/roles' },
     { type: 'link', text: 'Create role', href: '#/iam/roles/create' },
     { type: 'link', text: 'IAM policies', href: '#/iam/policies' },
     { type: 'link', text: 'Create policy', href: '#/iam/policies/create' }
-  ] }
+  ]
+}
+const NAV = [
+  { type: 'link', text: 'Console home', href: '#/' },
+  ...SECTIONS.map((section) => {
+    const items = [...(BASE[section] || [])]
+    for (const svc of SERVICES.filter((x) => x.section === section)) {
+      if (svc.group) items.push({ type: 'expandable-link-group', text: svc.group, href: svc.nav[0].href, items: svc.nav.map((n) => ({ type: 'link', ...n })) })
+      else items.push(...svc.nav.map((n) => ({ type: 'link', ...n })))
+    }
+    return { type: 'section', text: section, defaultExpanded: section !== 'Containers' && section !== 'Management and governance', items }
+  }).filter((s) => s.items.length)
 ]
 
 function route(path) {
+  const hit = registryRoute(path)
+  if (hit) return { page: <React.Fragment key={path}>{hit.r.render(hit.m, path)}</React.Fragment>, nav: hit.r.nav || `#${path}`, type: hit.r.type || 'default' }
   if (path === '/ec2') return { page: <Instances />, nav: '#/ec2', type: 'table' }
   if (path === '/ec2/launch') return { page: <LaunchInstance />, nav: '#/ec2/launch', type: 'wizard' }
   if (path.startsWith('/ec2/i-')) return { page: <InstanceDetail key={path} id={path.slice(5)} />, nav: '#/ec2', type: 'default' }

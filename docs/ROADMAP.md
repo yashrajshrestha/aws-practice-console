@@ -1,0 +1,31 @@
+# Roadmap
+
+One service per run, following `docs/GOAL_PROMPT.md`. Tick a service only when it is built,
+tested in Chrome against the emulator, and committed.
+
+Emulator probe (2026-12-02): every service below answers its list/describe call. "Not set yet"
+errors (password policy, lifecycle) are normal.
+
+Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, ConfirmDelete) and
+`src/services/` (one module per service, registered in `src/services/index.js`).
+
+- [ ] 1. VPC (complete): route tables, internet gateways, NAT gateways, security groups, NACLs, VPC endpoints, peering
+- [ ] 2. EC2 extras: security groups, key pairs, AMIs, EBS volumes and snapshots, Elastic IPs, launch templates
+- [ ] 3. Elastic Load Balancing: ALB, NLB, target groups, listeners
+- [ ] 4. Auto Scaling: groups, launch templates, scaling policies
+- [ ] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
+- [ ] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
+- [ ] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
+- [ ] 8. Lambda: functions, triggers, environment variables, execution role
+- [ ] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
+- [ ] 10. CloudWatch: metrics, alarms, log groups
+- [ ] 11. Route 53: hosted zones, records, routing policies, health checks
+- [ ] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
+- [ ] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
+- [ ] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
+- [ ] 15. API Gateway, EventBridge, Step Functions
+- [ ] 16. EFS, ECS/ECR, Kinesis, CloudTrail, AWS Organizations (SCPs), Backup
+
+## Notes per service
+
+(added as each service is finished)
