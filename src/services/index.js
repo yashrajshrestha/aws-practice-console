@@ -5,6 +5,7 @@ import vpc from './vpc.jsx'
 import ec2 from './ec2.jsx'
 import elb from './elb.jsx'
 import asg from './asg.jsx'
+import rds from './rds.jsx'
 
-const SERVICES = [ec2, elb, asg, vpc]
+const SERVICES = [ec2, elb, asg, rds, vpc]
 export default SERVICES

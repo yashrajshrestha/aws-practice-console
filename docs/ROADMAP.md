@@ -13,7 +13,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 2. EC2 extras: security groups, key pairs, AMIs, EBS volumes and snapshots, Elastic IPs, launch templates
 - [x] 3. Elastic Load Balancing: ALB, NLB, target groups, listeners
 - [x] 4. Auto Scaling: groups, launch templates, scaling policies
-- [ ] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
+- [x] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
 - [ ] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
 - [ ] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
 - [ ] 8. Lambda: functions, triggers, environment variables, execution role
@@ -47,4 +47,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: group list; create form (launch template + version, VPC and multi-AZ subnets, mixed instances with On-Demand base and Spot, target groups, ELB health checks and grace period, min/desired/max, target tracking incl. ALB request count); detail with capacity update, activity history, dynamic policies (target tracking, step, simple; alarms shown), lifecycle hooks, warm pool, instance refresh, force delete.
 - Emulator: launches real instance records spread across AZs, registers them in target groups, target tracking creates AlarmHigh/AlarmLow. Not implemented: scheduled actions, standby, DescribeAutoScalingInstances.
 - Next ideas: predictive scaling explainer, termination policy editor.
+
+### 5. RDS (done 2026-12-02)
+- Built: databases list (instances + Aurora clusters, roles), Standard create (Aurora MySQL/PostgreSQL, MySQL, PostgreSQL, MariaDB; versions from the emulator incl. PostgreSQL 18 and MySQL 8.4; templates; Single-AZ / Multi-AZ instance / Multi-AZ cluster; Secrets Manager or self-managed password; gp3/io2 with storage autoscaling; subnet group, public access, security groups; backups, encryption, deletion protection), detail (endpoint, real-port note, security groups, master secret, configuration, backups and snapshots), actions (read replica, promote, snapshot, modify, stop/start, reboot, reboot with failover, point-in-time restore), Aurora cluster page (writer/reader endpoints, add reader), snapshots (restore to new DB, encrypted copy), subnet groups, parameter groups, delete with final snapshot.
+- Emulator: databases really listen on 127.0.0.1:<port> (MySQL 8.4.4 handshake verified); managed master secrets; Blue/Green exists via API. Not implemented: RestoreDBInstanceToPointInTime (real error shown).
+- Next ideas: RDS Proxy page, Blue/Green deployments page, Multi-AZ DB cluster details.
 
