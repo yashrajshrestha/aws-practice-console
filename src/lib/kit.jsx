@@ -28,7 +28,7 @@ import Tiles from '@cloudscape-design/components/tiles'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import ExpandableSection from '@cloudscape-design/components/expandable-section'
 import { aws } from '../api.js'
-import { go, useHelp, useNotify } from '../App.jsx'
+import { go, useHelp, useNotify } from '../shell.jsx'
 
 export { aws }
 export const tagName = (tags) => (tags || []).find((t) => t.Key === 'Name')?.Value || ''

@@ -19,12 +19,13 @@ import Policies from './pages/Policies.jsx'
 import InstanceDetail from './pages/InstanceDetail.jsx'
 import PolicyEditor from './pages/PolicyEditor.jsx'
 import SERVICES from './services/index.js'
+import { go, NotifyContext, useNotify, HelpContext, useHelp, recentPages, rememberPage } from './shell.jsx'
+
+// Older pages import these from App.jsx; keep them available.
+export { go, useNotify, useHelp, recentPages }
 
 // --- tiny hash router: #/ec2, #/s3/my-bucket ...
 const currentPath = () => window.location.hash.replace(/^#/, '') || '/'
-export const go = (path) => {
-  window.location.hash = path
-}
 function usePath() {
   const [path, setPath] = useState(currentPath())
   useEffect(() => {
@@ -36,7 +37,6 @@ function usePath() {
 }
 
 // --- "Recently visited" on the dashboard (kept in this browser only)
-const RECENT_KEY = 'practice-console-recent'
 const TITLES = { '/ec2': 'EC2 instances', '/ec2/launch': 'Launch instance', '/s3': 'S3 buckets', '/vpc': 'VPCs and subnets', '/vpc/create': 'Create VPC', '/iam/roles': 'IAM roles', '/iam/roles/create': 'Create role', '/iam/policies': 'IAM policies', '/iam/policies/create': 'Create policy' }
 function registryRoute(path) {
   for (const svc of SERVICES) {
@@ -54,36 +54,10 @@ const titleFor = (path) =>
     return hit?.r.title ? (typeof hit.r.title === 'function' ? hit.r.title(hit.m) : hit.r.title) : null
   })() ||
   (path.startsWith('/ec2/i-') ? `EC2: ${path.slice(5)}` : path.startsWith('/s3/') ? `S3: ${decodeURIComponent(path.slice(4))}` : path.startsWith('/iam/roles/') ? `IAM role: ${decodeURIComponent(path.slice(11))}` : null)
-export function recentPages() {
-  try {
-    return JSON.parse(localStorage.getItem(RECENT_KEY)) || []
-  } catch {
-    return []
-  }
-}
 function remember(path) {
-  const title = titleFor(path)
-  if (!title) return
-  try {
-    const list = [{ path, title }, ...recentPages().filter((r) => r.path !== path)].slice(0, 6)
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list))
-  } catch {}
+  rememberPage(path, titleFor(path))
 }
 
-// --- page-level messages (the green/red bars at the top)
-const NotifyContext = createContext(() => {})
-export const useNotify = () => useContext(NotifyContext)
-
-// Each page can set the "Exam notes" side panel.
-const HelpContext = createContext(() => {})
-export const useHelp = (title, body) => {
-  const setHelp = useContext(HelpContext)
-  useEffect(() => {
-    if (!title) return undefined
-    setHelp({ title, body })
-    return () => setHelp(null)
-  }, [title])
-}
 
 // Side navigation: sections in console order, filled from the base pages and the service registry.
 const SECTIONS = ['Compute', 'Containers', 'Storage', 'Database', 'Networking and content delivery', 'Application integration', 'Management and governance', 'Security, identity']

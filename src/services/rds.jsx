@@ -9,7 +9,7 @@ import Container from '@cloudscape-design/components/container'
 import Header from '@cloudscape-design/components/header'
 import Alert from '@cloudscape-design/components/alert'
 import Badge from '@cloudscape-design/components/badge'
-import { go, useNotify } from '../App.jsx'
+import { go, useNotify } from '../shell.jsx'
 import { aws, fmtDate, State, ResourceTable, DetailPage, CreateForm, SubTable, NotInEmulator, Json, loaders, crumbs } from '../lib/kit.jsx'
 
 const base = (text, href) => crumbs(['RDS', '#/rds'], [text, href])

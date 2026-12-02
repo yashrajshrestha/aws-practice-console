@@ -13,7 +13,7 @@ import Toggle from '@cloudscape-design/components/toggle'
 import FormField from '@cloudscape-design/components/form-field'
 import Multiselect from '@cloudscape-design/components/multiselect'
 import Badge from '@cloudscape-design/components/badge'
-import { go, useNotify } from '../App.jsx'
+import { go, useNotify } from '../shell.jsx'
 import { aws, tagName, fmtDate, State, ResourceTable, DetailPage, CreateForm, SubTable, NotInEmulator, loaders, crumbs } from '../lib/kit.jsx'
 
 const base = (text, href) => crumbs(['EC2', '#/ec2'], [text, href])

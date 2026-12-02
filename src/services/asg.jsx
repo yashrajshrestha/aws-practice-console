@@ -10,7 +10,7 @@ import Container from '@cloudscape-design/components/container'
 import Header from '@cloudscape-design/components/header'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import FormField from '@cloudscape-design/components/form-field'
-import { useNotify } from '../App.jsx'
+import { useNotify } from '../shell.jsx'
 import { aws, fmtDate, State, ResourceTable, DetailPage, CreateForm, SubTable, NotInEmulator, loaders, crumbs } from '../lib/kit.jsx'
 
 const base = (text, href) => crumbs(['EC2', '#/ec2'], [text, href])

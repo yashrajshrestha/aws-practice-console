@@ -6,7 +6,7 @@ import Box from '@cloudscape-design/components/box'
 import Link from '@cloudscape-design/components/link'
 import Alert from '@cloudscape-design/components/alert'
 import SegmentedControl from '@cloudscape-design/components/segmented-control'
-import { go, useNotify } from '../App.jsx'
+import { go, useNotify } from '../shell.jsx'
 import { aws, tagName, fmtDate, State, ResourceTable, DetailPage, CreateForm, SubTable, NotInEmulator, Json, loaders, crumbs } from '../lib/kit.jsx'
 
 const tagSpec = (type, name) => (name ? { TagSpecifications: [{ ResourceType: type, Tags: [{ Key: 'Name', Value: name }] }] } : {})

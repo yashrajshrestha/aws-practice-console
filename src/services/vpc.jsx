@@ -12,7 +12,7 @@ import Table from '@cloudscape-design/components/table'
 import Alert from '@cloudscape-design/components/alert'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Badge from '@cloudscape-design/components/badge'
-import { go, useNotify } from '../App.jsx'
+import { go, useNotify } from '../shell.jsx'
 import { aws, tagName, fmtDate, State, ResourceTable, DetailPage, CreateForm, SubTable, NotInEmulator, loaders, crumbs } from '../lib/kit.jsx'
 
 const tagSpec = (type, name) => (name ? { TagSpecifications: [{ ResourceType: type, Tags: [{ Key: 'Name', Value: name }] }] } : {})
