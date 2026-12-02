@@ -16,7 +16,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
 - [x] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
 - [x] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
-- [ ] 8. Lambda: functions, triggers, environment variables, execution role
+- [x] 8. Lambda: functions, triggers, environment variables, execution role
 - [ ] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
 - [ ] 10. CloudWatch: metrics, alarms, log groups
 - [ ] 11. Route 53: hosted zones, records, routing policies, health checks
@@ -62,4 +62,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: buckets list with access column; Create bucket with 2026 defaults (ACLs disabled, Block Public Access on, SSE-S3 / SSE-KMS / DSSE-KMS + Bucket Key, versioning, Object Lock); bucket page with Objects (upload with storage class, show versions, delete markers and permanent version delete, text preview, presigned URL, change storage class, Glacier restore), Properties (versioning enable/suspend, default encryption, static website, transfer acceleration, Object Lock retention, tags), Permissions (Block Public Access four settings, bucket policy editor with examples: HTTPS-only, CloudFront OAC, cross-account, public read, VPC endpoint only; CORS), Management (lifecycle rules, replication rules with versioning and role checks); Empty and delete bucket. Old Buckets/BucketObjects pages removed.
 - Emulator: enforces Block Public Access on public policies (AccessDenied), delete markers, Glacier InvalidObjectState + restore, conditional writes, presigned URLs (via a new /api/presign bridge route). Replication rules are stored but objects are not copied; access points are not reachable.
 - Next ideas: S3 Tables / Vectors overviews, Storage Lens, inventory, event notifications to SQS/Lambda.
+
+### 8. Lambda (done 2026-12-02)
+- Built: functions list (deprecated runtime badge); create function (2026 runtimes: Python 3.12-3.14, Node.js 22/24, Node.js 20 marked deprecated, Ruby 3.4; arm64/x86_64; new basic execution role or existing Lambda-trusting role; memory, timeout, env var); function page with Code (editor, Deploy via a zip built in the browser), Test (sync / async / dry run, response, tail logs, duration), Monitor (CloudWatch log streams and events), Configuration (memory/timeout, environment variables, execution role, resource-based policy + allow S3, function URL IAM/NONE, reserved concurrency, triggers from SQS and DynamoDB streams), Aliases and versions (publish, alias).
+- Emulator really executes Python and Node code (log START/END/REPORT lines), validates role trust (role must trust lambda.amazonaws.com), checks SQS trigger permissions, rejects SnapStart on Node.js. Code is not downloadable from the emulator, so the editor keeps the last code deployed from this browser.
+- Next ideas: layers page, weighted aliases (canary), destinations / DLQ, container images.
 
