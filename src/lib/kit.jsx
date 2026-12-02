@@ -361,7 +361,8 @@ export function CreateForm({ crumbs, title, description, sections, submitText = 
     setFormError('')
     try {
       const href = await onSubmit(values)
-      notify('success', `${title.replace(/^Create /, '')} created.`)
+      const what = title.replace(/^Create /, '')
+      notify('success', /^(Attach|Add|Edit|Update)/.test(title) ? 'Done.' : `${what[0].toUpperCase()}${what.slice(1)} created.`)
       if (href) go(href.replace(/^#/, ''))
     } catch (err) {
       setFormError(`${err.name && err.name !== 'Error' ? `${err.name}: ` : ''}${err.message}`)
@@ -391,7 +392,7 @@ export function CreateForm({ crumbs, title, description, sections, submitText = 
                   <SpaceBetween size="l">
                     {fields.map((f) => (
                       <FormField key={f.id} label={f.label} description={f.description} constraintText={f.constraint} errorText={errors[f.id]} stretch={f.type === 'tiles' || f.type === 'code'}>
-                        <FieldInput f={f} value={values[f.id]} set={set(f.id)} options={f.options ? (typeof f.options === 'function' ? f.options(values) : f.options) : loaded[f.id] || []} />
+                        <FieldInput f={f} value={values[f.id]} set={set(f.id)} options={f.options ? (typeof f.options === 'function' ? f.options(values) : f.options) : f.filterOptions ? f.filterOptions(loaded[f.id] || [], values) : loaded[f.id] || []} />
                       </FormField>
                     ))}
                   </SpaceBetween>

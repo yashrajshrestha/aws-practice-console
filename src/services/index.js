@@ -1,5 +1,7 @@
-// Service registry. Each module: { id, name, section, group?, nav: [{text, href}],
-// routes: [{ match: RegExp, render(match, path), nav, type, title }], home?: { name, color, href },
+// Service registry. Each module: { id, section, group?, nav: [{text, href}],
+// routes: [{ match: RegExp, render(match, path), nav, type, title }], home?: { key, name, color, href },
 // tasks?: [{ title, sub, href, check: async () => boolean }] }
-const SERVICES = []
+import vpc from './vpc.jsx'
+
+const SERVICES = [vpc]
 export default SERVICES

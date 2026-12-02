@@ -9,7 +9,7 @@ errors (password policy, lifecycle) are normal.
 Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, ConfirmDelete) and
 `src/services/` (one module per service, registered in `src/services/index.js`).
 
-- [ ] 1. VPC (complete): route tables, internet gateways, NAT gateways, security groups, NACLs, VPC endpoints, peering
+- [x] 1. VPC (complete): route tables, internet gateways, NAT gateways, security groups, NACLs, VPC endpoints, peering
 - [ ] 2. EC2 extras: security groups, key pairs, AMIs, EBS volumes and snapshots, Elastic IPs, launch templates
 - [ ] 3. Elastic Load Balancing: ALB, NLB, target groups, listeners
 - [ ] 4. Auto Scaling: groups, launch templates, scaling policies
@@ -28,4 +28,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 
 ## Notes per service
 
-(added as each service is finished)
+### 1. VPC (done 2026-12-02)
+- Built: route tables (routes, subnet associations), internet gateways (attach/detach), NAT gateways (zonal public/private, 2025 Regional option), security groups (rule editor, related resources), network ACLs (numbered allow/deny, subnet moves), endpoints (gateway and interface with private DNS), peering.
+- Emulator gaps: ReplaceRoute, AcceptVpcPeeringConnection, DeleteVpcPeeringConnection and Regional NAT gateways are not implemented; the UI shows the real error. Interface endpoints need DNS support and hostnames on the VPC (turned on by the form, like real AWS).
+- Next ideas: Transit Gateway, egress-only IGW, flow logs, VPC Encryption Controls.
