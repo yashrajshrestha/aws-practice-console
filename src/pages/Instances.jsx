@@ -6,6 +6,7 @@ import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Box from '@cloudscape-design/components/box'
+import Link from '@cloudscape-design/components/link'
 import { aws, tagName } from '../api.js'
 import { useHelp, useNotify } from '../App.jsx'
 
@@ -106,7 +107,7 @@ export default function Instances() {
       }
       columnDefinitions={[
         { id: 'name', header: 'Name', cell: (i) => tagName(i.Tags) || '-' },
-        { id: 'id', header: 'Instance ID', cell: (i) => i.InstanceId },
+        { id: 'id', header: 'Instance ID', cell: (i) => <Link href={`#/ec2/${i.InstanceId}`}>{i.InstanceId}</Link> },
         { id: 'state', header: 'State', cell: (i) => <StatusIndicator type={STATE[i.State?.Name] || 'info'}>{i.State?.Name}</StatusIndicator> },
         { id: 'type', header: 'Type', cell: (i) => i.InstanceType },
         { id: 'az', header: 'Availability Zone', cell: (i) => i.Placement?.AvailabilityZone || '-' },

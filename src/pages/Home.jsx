@@ -25,7 +25,8 @@ const EBS_8GB_MONTH = 0.64
 const SERVICES = {
   ec2: { name: 'EC2', color: '#ED7100', href: '#/ec2' },
   s3: { name: 'S3', color: '#7AA116', href: '#/s3' },
-  vpc: { name: 'VPC', color: '#8C4FFF', href: '#/vpc' }
+  vpc: { name: 'VPC', color: '#8C4FFF', href: '#/vpc' },
+  iam: { name: 'IAM', color: '#DD344C', href: '#/iam/roles' }
 }
 
 const TIPS = [
@@ -48,15 +49,17 @@ const safe = async (fn, fallback) => {
 }
 
 async function loadResources() {
-  const [instances, buckets, vpcs, nats, eips, endpoints] = await Promise.all([
+  const [instances, buckets, vpcs, nats, eips, endpoints, roles, policies] = await Promise.all([
     safe(async () => (await aws('ec2', 'DescribeInstances')).Reservations.flatMap((r) => r.Instances), []),
     safe(async () => (await aws('s3', 'ListBuckets')).Buckets || [], []),
     safe(async () => (await aws('ec2', 'DescribeVpcs')).Vpcs || [], []),
     safe(async () => ((await aws('ec2', 'DescribeNatGateways')).NatGateways || []).filter((n) => ['available', 'pending'].includes(n.State)), []),
     safe(async () => (await aws('ec2', 'DescribeAddresses')).Addresses || [], []),
-    safe(async () => (await aws('ec2', 'DescribeVpcEndpoints')).VpcEndpoints || [], [])
+    safe(async () => (await aws('ec2', 'DescribeVpcEndpoints')).VpcEndpoints || [], []),
+    safe(async () => (await aws('iam', 'ListRoles')).Roles || [], []),
+    safe(async () => (await aws('iam', 'ListPolicies', { Scope: 'Local' })).Policies || [], [])
   ])
-  return { instances: instances.filter((i) => i.State?.Name !== 'terminated'), buckets, vpcs, nats, eips, endpoints }
+  return { instances: instances.filter((i) => i.State?.Name !== 'terminated'), buckets, vpcs, nats, eips, endpoints, roles, policies }
 }
 
 // Monthly cost per service, named the way Cost Explorer names them.
@@ -100,7 +103,7 @@ function RecentlyVisited() {
           ))}
         </SpaceBetween>
       ) : (
-        <Box color="text-body-secondary">No recently visited services. Open EC2, S3 or VPC from the menu.</Box>
+        <Box color="text-body-secondary">No recently visited services. Open EC2, S3, VPC or IAM from the menu.</Box>
       )}
     </Container>
   )
@@ -218,7 +221,9 @@ function BuildASolution({ d }) {
     ['Store files in the cloud', 'With S3 · 1 min', !!d?.buckets.length, '#/s3'],
     ['Build your own network', 'With VPC · 3 mins', !!d?.vpcs.some((v) => !v.IsDefault), '#/vpc/create'],
     ['Give private subnets internet', 'With a NAT gateway', !!d?.nats.length, '#/vpc/create'],
-    ['Reach S3 privately', 'With a gateway endpoint', !!d?.endpoints.some((e) => e.VpcEndpointType === 'Gateway'), '#/vpc/create']
+    ['Reach S3 privately', 'With a gateway endpoint', !!d?.endpoints.some((e) => e.VpcEndpointType === 'Gateway'), '#/vpc/create'],
+    ['Give an app permissions', 'With an IAM role · 2 mins', !!d?.roles.length, '#/iam/roles/create'],
+    ['Write a least-privilege policy', 'With the IAM policy editor · 5 mins', !!d?.policies.length, '#/iam/policies/create']
   ]
   return (
     <Container fitHeight header={<Header variant="h2" description="Start building with simple wizards.">Build a solution</Header>}>

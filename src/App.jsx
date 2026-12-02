@@ -12,6 +12,12 @@ import Buckets from './pages/Buckets.jsx'
 import BucketObjects from './pages/BucketObjects.jsx'
 import Network from './pages/Network.jsx'
 import CreateVpc from './pages/CreateVpc.jsx'
+import Roles from './pages/Roles.jsx'
+import CreateRole from './pages/CreateRole.jsx'
+import RoleDetail from './pages/RoleDetail.jsx'
+import Policies from './pages/Policies.jsx'
+import InstanceDetail from './pages/InstanceDetail.jsx'
+import PolicyEditor from './pages/PolicyEditor.jsx'
 
 // --- tiny hash router: #/ec2, #/s3/my-bucket ...
 const currentPath = () => window.location.hash.replace(/^#/, '') || '/'
@@ -30,8 +36,10 @@ function usePath() {
 
 // --- "Recently visited" on the dashboard (kept in this browser only)
 const RECENT_KEY = 'practice-console-recent'
-const TITLES = { '/ec2': 'EC2 instances', '/ec2/launch': 'Launch instance', '/s3': 'S3 buckets', '/vpc': 'VPCs and subnets', '/vpc/create': 'Create VPC' }
-const titleFor = (path) => TITLES[path] || (path.startsWith('/s3/') ? `S3: ${decodeURIComponent(path.slice(4))}` : null)
+const TITLES = { '/ec2': 'EC2 instances', '/ec2/launch': 'Launch instance', '/s3': 'S3 buckets', '/vpc': 'VPCs and subnets', '/vpc/create': 'Create VPC', '/iam/roles': 'IAM roles', '/iam/roles/create': 'Create role', '/iam/policies': 'IAM policies', '/iam/policies/create': 'Create policy' }
+const titleFor = (path) =>
+  TITLES[path] ||
+  (path.startsWith('/ec2/i-') ? `EC2: ${path.slice(5)}` : path.startsWith('/s3/') ? `S3: ${decodeURIComponent(path.slice(4))}` : path.startsWith('/iam/roles/') ? `IAM role: ${decodeURIComponent(path.slice(11))}` : null)
 export function recentPages() {
   try {
     return JSON.parse(localStorage.getItem(RECENT_KEY)) || []
@@ -72,15 +80,31 @@ const NAV = [
   { type: 'section', text: 'Networking', items: [
     { type: 'link', text: 'VPCs and subnets', href: '#/vpc' },
     { type: 'link', text: 'Create VPC', href: '#/vpc/create' }
+  ] },
+  { type: 'section', text: 'Security, identity', items: [
+    { type: 'link', text: 'IAM roles', href: '#/iam/roles' },
+    { type: 'link', text: 'Create role', href: '#/iam/roles/create' },
+    { type: 'link', text: 'IAM policies', href: '#/iam/policies' },
+    { type: 'link', text: 'Create policy', href: '#/iam/policies/create' }
   ] }
 ]
 
 function route(path) {
   if (path === '/ec2') return { page: <Instances />, nav: '#/ec2', type: 'table' }
   if (path === '/ec2/launch') return { page: <LaunchInstance />, nav: '#/ec2/launch', type: 'wizard' }
+  if (path.startsWith('/ec2/i-')) return { page: <InstanceDetail key={path} id={path.slice(5)} />, nav: '#/ec2', type: 'default' }
   if (path === '/s3') return { page: <Buckets />, nav: '#/s3', type: 'table' }
   if (path.startsWith('/s3/')) return { page: <BucketObjects bucket={decodeURIComponent(path.slice(4))} />, nav: '#/s3', type: 'table' }
   if (path === '/vpc/create') return { page: <CreateVpc />, nav: '#/vpc/create', type: 'form' }
+  if (path.startsWith('/iam/policies/create')) {
+    const from = new URLSearchParams(path.split('?')[1] || '').get('from') || undefined
+    return { page: <PolicyEditor key={path} from={from} />, nav: '#/iam/policies/create', type: 'default' }
+  }
+  if (path.startsWith('/iam/policies/')) return { page: <PolicyEditor key={path} name={decodeURIComponent(path.slice(14))} />, nav: '#/iam/policies', type: 'default' }
+  if (path === '/iam/policies') return { page: <Policies />, nav: '#/iam/policies', type: 'table' }
+  if (path === '/iam/roles/create') return { page: <CreateRole />, nav: '#/iam/roles/create', type: 'wizard' }
+  if (path.startsWith('/iam/roles/')) return { page: <RoleDetail key={path} name={decodeURIComponent(path.slice(11))} />, nav: '#/iam/roles', type: 'default' }
+  if (path === '/iam/roles') return { page: <Roles />, nav: '#/iam/roles', type: 'table' }
   if (path === '/vpc') return { page: <Network />, nav: '#/vpc', type: 'table' }
   return { page: <Home />, nav: '#/', type: 'dashboard' }
 }

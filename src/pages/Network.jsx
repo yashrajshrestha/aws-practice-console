@@ -26,14 +26,14 @@ const notes = (
 )
 
 // The route table for a subnet: its own association, or the VPC's main table.
-function tableFor(subnet, tables) {
+export function tableFor(subnet, tables) {
   return (
     tables.find((t) => t.Associations?.some((a) => a.SubnetId === subnet.SubnetId)) ||
     tables.find((t) => t.VpcId === subnet.VpcId && t.Associations?.some((a) => a.Main))
   )
 }
 
-function explain(subnet, tables) {
+export function explain(subnet, tables) {
   const table = tableFor(subnet, tables)
   const routes = table?.Routes || []
   const igw = routes.find((r) => r.GatewayId?.startsWith('igw-'))
