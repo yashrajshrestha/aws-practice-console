@@ -26,3 +26,18 @@
 | 20 | Alarm when bookings pile up; one dashboard | CloudWatch | Alarm on `bookings` queue depth, dashboard `yeti-ops` |
 | 21 | Who changed what | CloudTrail | Trail `yeti-audit`; Event history lookup |
 | 22 | Prove it all happened | Emulator logs | Filter the log by operation |
+
+## What happened when it was run (2026-12-02)
+
+- API Gateway `POST /bookings` → Lambda returned `{"totalUsd": 600, "vip": false}` for Langtang; the Lambda test for 2 × EBC returned 2900, VIP.
+- SNS `booking-confirmed` delivered to the `yeti-bookings` queue; EventBridge `vip-bookings` (totalUsd > 1000) delivered the VIP event too. The queue held exactly those 2 messages.
+- Step Functions `booking-flow` SUCCEEDED (11 history events, real Lambda call).
+- AWS Backup on-demand job for `TrekAvailability` COMPLETED into `yeti-vault`, which is then vault-locked.
+- Route 53 `www.yetitreks.test` alias → CloudFront answers NOERROR.
+- RDS `yeti-bookings` listens on 127.0.0.1 (real MySQL).
+
+## Emulator limits seen
+
+- **ECS tasks do not really run** (no Docker inside WSL). A service keeps replacing its failed tasks and the stopped ones pile up until the emulator's 512-task cap blocks new services. Delete practice clusters when done.
+- Key pair create downloads a `.pem`; the scenario skips it (launch template uses Session Manager instead).
+- The Emulator logs page only shows what the emulator audits (state changes, warnings). CloudTrail **Event history** shows every API call.

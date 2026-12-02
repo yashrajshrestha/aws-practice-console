@@ -40,7 +40,7 @@ function EmulatorLogs() {
   const q = text.toLowerCase()
   const shown = entries.filter((e) => (level === 'all' || (level === 'audit' ? e.target === 'emulator::audit' : e.level === 'WARN' || e.level === 'ERROR')) && (!q || JSON.stringify(e).toLowerCase().includes(q)))
   return (
-    <SpaceBetween size="l">
+    <div style={{ display: 'grid', gap: 20 }}>
       <Header variant="h1" description="What the local emulator itself logged: each state-changing API call it audited, plus warnings and errors. Newest first. Read from ~/aws-emu/emulator.log.">Emulator logs</Header>
       {err && <Box color="text-status-error">{err}</Box>}
       <Table
@@ -57,7 +57,7 @@ function EmulatorLogs() {
         ]}
         empty={<Box textAlign="center">No log entries</Box>}
       />
-    </SpaceBetween>
+    </div>
   )
 }
 

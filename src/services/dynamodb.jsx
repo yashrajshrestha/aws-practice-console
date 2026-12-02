@@ -191,11 +191,11 @@ function ItemEditor({ table, item, onClose, onSaved }) {
   }
   return (
     <Modal visible onDismiss={onClose} size="medium" header={item ? 'Edit item' : 'Create item'} footer={<Box float="right"><SpaceBetween direction="horizontal" size="xs"><Button variant="link" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>{item ? 'Save changes' : 'Create item'}</Button></SpaceBetween></Box>}>
-      <SpaceBetween size="s">
+      <div style={{ display: 'grid', gap: 12 }}>
         <Box color="text-body-secondary">Plain JSON. Strings become S, numbers N, true/false BOOL, arrays L and objects M.</Box>
         <div className="policy-json"><Textarea value={text} onChange={({ detail }) => setText(detail.value)} rows={12} spellcheck={false} /></div>
         {err && <Alert type="error">{err}</Alert>}
-      </SpaceBetween>
+      </div>
     </Modal>
   )
 }
