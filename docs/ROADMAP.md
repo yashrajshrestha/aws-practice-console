@@ -15,7 +15,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 4. Auto Scaling: groups, launch templates, scaling policies
 - [x] 5. RDS: subnet groups, DB instances, Multi-AZ, read replicas, snapshots
 - [x] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
-- [ ] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
+- [x] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
 - [ ] 8. Lambda: functions, triggers, environment variables, execution role
 - [ ] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
 - [ ] 10. CloudWatch: metrics, alarms, log groups
@@ -57,4 +57,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: tables list; create table (partition/sort keys with types, on-demand or provisioned RCU/WCU, Standard / Standard-IA, optional GSI, stream, deletion protection); table page with item explorer (scan or query on table or index, sort-key operators, create/edit/delete items as plain JSON), indexes (create/delete GSI, LSI note), backups (on-demand, restore to new table, export to S3), global tables (add replica Region; waits for ACTIVE), additional settings (switch capacity mode, TTL, PITR, deletion protection, stream); PartiQL editor.
 - Emulator: async CREATING/UPDATING states, reserved-word validation, GSI queries, PartiQL, TTL, PITR, backups, streams, replicas (ACTIVE), warm throughput all work.
 - Next ideas: DAX explainer, MRSC (multi-Region strong consistency) option, auto scaling for provisioned capacity.
+
+### 7. S3 (done 2026-12-02)
+- Built: buckets list with access column; Create bucket with 2026 defaults (ACLs disabled, Block Public Access on, SSE-S3 / SSE-KMS / DSSE-KMS + Bucket Key, versioning, Object Lock); bucket page with Objects (upload with storage class, show versions, delete markers and permanent version delete, text preview, presigned URL, change storage class, Glacier restore), Properties (versioning enable/suspend, default encryption, static website, transfer acceleration, Object Lock retention, tags), Permissions (Block Public Access four settings, bucket policy editor with examples: HTTPS-only, CloudFront OAC, cross-account, public read, VPC endpoint only; CORS), Management (lifecycle rules, replication rules with versioning and role checks); Empty and delete bucket. Old Buckets/BucketObjects pages removed.
+- Emulator: enforces Block Public Access on public policies (AccessDenied), delete markers, Glacier InvalidObjectState + restore, conditional writes, presigned URLs (via a new /api/presign bridge route). Replication rules are stored but objects are not copied; access points are not reachable.
+- Next ideas: S3 Tables / Vectors overviews, Storage Lens, inventory, event notifications to SQS/Lambda.
 

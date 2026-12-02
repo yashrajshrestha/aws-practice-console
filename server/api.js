@@ -39,6 +39,7 @@ import * as kinesis from '@aws-sdk/client-kinesis'
 import * as cloudtrail from '@aws-sdk/client-cloudtrail'
 import * as organizations from '@aws-sdk/client-organizations'
 import * as backup from '@aws-sdk/client-backup'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 const PORT = process.env.AWS_EMU_PORT || '9297'
 const DIR = path.join(os.homedir(), '.aws', 'emulator', PORT)
@@ -208,9 +209,18 @@ export async function apiHandler(req, res) {
       await getClients()
       return send(res, 200, { ok: true, account: FAKE_ACCOUNT, endpoint: ENDPOINT })
     }
-    if (req.method !== 'POST' || !req.url.startsWith('/call')) return send(res, 404, { error: { name: 'NotFound', message: 'Unknown route' } })
+    if (req.method !== 'POST' || !(req.url.startsWith('/call') || req.url.startsWith('/presign'))) return send(res, 404, { error: { name: 'NotFound', message: 'Unknown route' } })
     // A custom header that plain cross-site forms cannot send.
     if (req.headers['x-practice-console'] !== '1') return send(res, 403, { error: { name: 'Forbidden', message: 'Missing header' } })
+
+    // Presigned S3 GET URL (signed with the emulator's keys, pointing at the emulator).
+    if (req.url.startsWith('/presign')) {
+      const { bucket, key, expires = 300 } = JSON.parse((await readBody(req)) || '{}')
+      if (!bucket || !key) return send(res, 400, { error: { name: 'BadRequest', message: 'bucket and key are required' } })
+      const clients = await getClients()
+      const url = await getSignedUrl(clients.s3, new s3.GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: Math.min(Math.max(Number(expires) || 300, 1), 604800) })
+      return send(res, 200, { url, expires: Number(expires) })
+    }
 
     const { service, command, input: rawInput = {} } = JSON.parse((await readBody(req)) || '{}')
     const input = decodeBinary(rawInput)
