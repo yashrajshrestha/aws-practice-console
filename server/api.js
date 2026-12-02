@@ -205,6 +205,24 @@ export async function apiHandler(req, res) {
     }
   }
 
+  // Last lines of the emulator's own log (JSON lines), read-only, fixed path.
+  if (req.method === 'GET' && req.url.startsWith('/emulator-log')) {
+    try {
+      const file = path.join(os.homedir(), 'aws-emu', 'emulator.log')
+      const size = fs.statSync(file).size
+      const len = Math.min(size, 256 * 1024)
+      const fd = fs.openSync(file, 'r')
+      const buf = Buffer.alloc(len)
+      fs.readSync(fd, buf, 0, len, size - len)
+      fs.closeSync(fd)
+      const lines = buf.toString('utf8').split('\n').filter(Boolean).slice(-400)
+      const entries = lines.map((l) => { try { const j = JSON.parse(l); return { time: j.timestamp, level: j.level, op: j.fields?.operation || '', outcome: j.fields?.outcome || '', message: j.fields?.message || '', target: j.target || '', fields: j.fields } } catch { return { time: '', level: 'RAW', message: l } } })
+      return send(res, 200, { size, entries })
+    } catch (err) {
+      return send(res, 500, { error: { name: 'LogUnavailable', message: err.message } })
+    }
+  }
+
   try {
     if (req.method === 'GET' && req.url.startsWith('/status')) {
       await getClients()
