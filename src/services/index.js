@@ -10,6 +10,7 @@ import dynamodb from './dynamodb.jsx'
 import s3 from './s3.jsx'
 import lambda from './lambda.jsx'
 import messaging from './messaging.jsx'
+import cloudwatch from './cloudwatch.jsx'
 
-const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...messaging]
+const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...messaging, cloudwatch]
 export default SERVICES

@@ -82,7 +82,8 @@ function decodeBinary(value) {
   if (Array.isArray(value)) return value.map(decodeBinary)
   if (value && typeof value === 'object') {
     if (typeof value.$base64 === 'string' && Object.keys(value).length === 1) return Buffer.from(value.$base64, 'base64')
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, decodeBinary(v)]))
+    // Dates arrive as ISO strings from the browser; SDK timestamp fields need Date objects.
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, /^(StartTime|EndTime|Timestamp)$/.test(k) && typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v) : decodeBinary(v)]))
   }
   return value
 }

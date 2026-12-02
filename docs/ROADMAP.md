@@ -18,7 +18,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
 - [x] 8. Lambda: functions, triggers, environment variables, execution role
 - [x] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
-- [ ] 10. CloudWatch: metrics, alarms, log groups
+- [x] 10. CloudWatch: metrics, alarms, log groups
 - [ ] 11. Route 53: hosted zones, records, routing policies, health checks
 - [ ] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
 - [ ] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
@@ -72,4 +72,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: SQS queues list (type, counts, encryption, DLQ), create queue (standard/FIFO with .fifo check, visibility timeout, retention, delay, long polling, 1 MiB max size, SSE-SQS/SSE-KMS, DLQ + max receives, content-based dedupe), queue page (send with attributes / group ID, poll and delete messages, DLQ redrive, access policy, subscribe to SNS with auto access policy, purge); SNS topics (standard/FIFO, display name, encryption), topic page (subscriptions for SQS with auto queue policy, Lambda with invoke permission, email/HTTPS/SMS pending confirmation, filter policy editor, publish with attributes), all subscriptions.
 - Emulator: DLQ after maxReceiveCount, FIFO deduplication, FIFO naming rule, SNS delivery to SQS only with a queue access policy (like AWS), filter policies applied.
 - Next ideas: delivery status logging, raw message delivery toggle, SNS DLQ per subscription.
+
+### 10. CloudWatch (done 2026-12-02)
+- Built: All metrics (namespace filter, search, line chart with statistic and time range, publish custom metric, create alarm from metric), alarms (list with state, M-of-N conditions, create with statistic/percentile, period, operator, datapoints, missing data treatment, SNS actions; detail with graph + threshold line and history; set state to test), dashboards (create from metrics, render widgets from the JSON body, source view), log groups (create with retention and log class, streams and events, write test event, filter pattern search, metric filters, retention), Logs Insights (sample queries incl. Lambda REPORT lines).
+- Emulator: service metrics appear automatically; alarms evaluate for real (OK / ALARM with AWS reason text) and fire SNS actions; Logs Insights returns results. Bridge now converts StartTime/EndTime/Timestamp strings to dates.
+- Next ideas: composite alarm form, anomaly detection, CloudWatch agent explainer, Log Analytics (2026).
 
