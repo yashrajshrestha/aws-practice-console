@@ -24,7 +24,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 13. KMS and Secrets Manager: keys, key policies, secrets, rotation
 - [x] 14. IAM (complete): users, groups, MFA, permission boundaries, password policy
 - [x] 15. API Gateway, EventBridge, Step Functions
-- [ ] 16. EFS, ECS/ECR, Kinesis, CloudTrail, AWS Organizations (SCPs), Backup
+- [x] 16. EFS, ECS/ECR, Kinesis, CloudTrail, AWS Organizations (SCPs), Backup
 
 ## Notes per service
 
@@ -102,3 +102,8 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Emulator: deployed stages answer on https://<api>.execute-api.localhost.localstack.cloud:9297/<stage>; undeployed stages return 403; EventBridge numeric filters work; Step Functions really invokes Lambda and reports AccessDenied when the role lacks permission.
 - Next ideas: HTTP APIs (v2), usage plans and API keys page, EventBridge Scheduler and archives, Map/Parallel states.
 
+
+### 16. EFS, ECS/ECR, Kinesis, CloudTrail, Organizations, Backup (done 2026-12-02)
+- Built: EFS (Regional/One Zone, Elastic throughput, IA + Archive lifecycle, mount targets per subnet, access points, mount commands); ECR (immutable tags, scan on push, lifecycle policy, push commands); ECS (Fargate/Fargate Spot clusters, register task definition + create service, tasks); Kinesis (on-demand/provisioned, producer and TRIM_HORIZON consumer); CloudTrail (event history lookup, trails with automatic bucket policy, start/stop logging); Organizations (org, root, OUs, SCP editor tested with the IAM simulator plus FullAWSAccess); Backup (vaults, vault lock, plans with tag selections, on-demand jobs with a role that trusts backup.amazonaws.com).
+- Emulator gaps: Organizations CreatePolicy, AttachPolicy, CreateAccount, ListAccounts and EnablePolicyType; Backup ListBackupPlans (the console remembers plan IDs it created and reads them with GetBackupPlan). Locked vaults cannot be deleted, as on AWS.
+- Next ideas: EKS, App Runner, Firehose delivery to S3, CloudTrail Lake, Control Tower landing zone, RCPs and declarative policies.

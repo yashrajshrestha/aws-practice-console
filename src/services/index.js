@@ -15,6 +15,7 @@ import edge from './edge.jsx'
 import secrets from './secrets.jsx'
 import iamusers from './iamusers.jsx'
 import integration from './integration.jsx'
+import platform from './platform.jsx'
 
-const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...integration, ...messaging, cloudwatch, iamusers, ...secrets]
+const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...integration, ...messaging, cloudwatch, iamusers, ...secrets, ...platform]
 export default SERVICES
