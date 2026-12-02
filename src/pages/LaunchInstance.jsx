@@ -130,6 +130,10 @@ export default function LaunchInstance() {
         ])
         const options = []
         if (latest?.Parameter?.Value) options.push({ label: 'Amazon Linux 2023', value: latest.Parameter.Value, description: `${latest.Parameter.Value} · latest, from Systems Manager` })
+        // Opened from AMIs → "Launch instance from AMI": put that image first.
+        const wanted = new URLSearchParams(window.location.hash.split('?')[1] || '').get('ami')
+        const picked = (all.Images || []).find((i) => i.ImageId === wanted)
+        if (picked) options.unshift({ label: picked.Name || picked.ImageId, value: picked.ImageId, description: `${picked.ImageId} · chosen from AMIs` })
         for (const img of (all.Images || []).slice(0, 4)) {
           if (!options.some((o) => o.value === img.ImageId)) options.push({ label: img.Name || img.ImageId, value: img.ImageId, description: img.ImageId })
         }

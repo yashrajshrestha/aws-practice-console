@@ -127,7 +127,7 @@ export function ConfirmDelete({ visible, name, what = 'resource', warning, onCan
  *        nameOf(item), remove(item) (enables Delete), deleteWarning, actions(selected, reload) -> [{id,text,disabled,run}],
  *        help {title, body}, emptyText, selection ('single' | 'multi' | null)
  */
-export function ResourceTable({ title, description, load, columns, trackBy, createHref, createText = 'Create', nameOf = (i) => i[trackBy], remove, deleteWarning, what, actions, help, emptyText, selection = 'single', headerExtra }) {
+export function ResourceTable({ title, description, load, columns, trackBy, createHref, createText = 'Create', nameOf = (i) => i[trackBy], remove, deleteText = 'Delete', deleteWarning, what, actions, help, emptyText, selection = 'single', headerExtra }) {
   const notify = useNotify()
   useHelp(help?.title, help?.body)
   const { data, loading, error, reload } = useData(load, [])
@@ -189,7 +189,7 @@ export function ResourceTable({ title, description, load, columns, trackBy, crea
                     Actions
                   </ButtonDropdown>
                 )}
-                {remove && <Button disabled={selected.length !== 1} onClick={() => setConfirm(true)}>Delete</Button>}
+                {remove && <Button disabled={selected.length !== 1} onClick={() => setConfirm(true)}>{deleteText}</Button>}
                 {createHref && <Button variant="primary" href={createHref}>{createText}</Button>}
               </SpaceBetween>
             }
@@ -333,7 +333,7 @@ function useOptions(fields) {
  * props: crumbs, title, description, sections [{ title, description, fields }], submitText,
  *        onSubmit(values) -> href to open after success, cli(values) -> string, help, info (node shown on top)
  */
-export function CreateForm({ crumbs, title, description, sections, submitText = 'Create', onSubmit, cli, help, info, cancelHref }) {
+export function CreateForm({ crumbs, title, description, sections, submitText = 'Create', onSubmit, cli, help, info, cancelHref, successText }) {
   const notify = useNotify()
   useHelp(help?.title, help?.body)
   const all = sections.flatMap((s) => s.fields)
@@ -362,7 +362,7 @@ export function CreateForm({ crumbs, title, description, sections, submitText = 
     try {
       const href = await onSubmit(values)
       const what = title.replace(/^Create /, '')
-      notify('success', /^(Attach|Add|Edit|Update)/.test(title) ? 'Done.' : `${what[0].toUpperCase()}${what.slice(1)} created.`)
+      notify('success', successText || (title.startsWith('Create ') ? `${what[0].toUpperCase()}${what.slice(1)} created.` : `${title}: done.`))
       if (href) go(href.replace(/^#/, ''))
     } catch (err) {
       setFormError(`${err.name && err.name !== 'Error' ? `${err.name}: ` : ''}${err.message}`)

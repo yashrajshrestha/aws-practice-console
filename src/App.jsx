@@ -120,7 +120,7 @@ function route(path) {
   const hit = registryRoute(path)
   if (hit) return { page: <React.Fragment key={path}>{hit.r.render(hit.m, path)}</React.Fragment>, nav: hit.r.nav || `#${path}`, type: hit.r.type || 'default' }
   if (path === '/ec2') return { page: <Instances />, nav: '#/ec2', type: 'table' }
-  if (path === '/ec2/launch') return { page: <LaunchInstance />, nav: '#/ec2/launch', type: 'wizard' }
+  if (path.split('?')[0] === '/ec2/launch') return { page: <LaunchInstance />, nav: '#/ec2/launch', type: 'wizard' }
   if (path.startsWith('/ec2/i-')) return { page: <InstanceDetail key={path} id={path.slice(5)} />, nav: '#/ec2', type: 'default' }
   if (path === '/s3') return { page: <Buckets />, nav: '#/s3', type: 'table' }
   if (path.startsWith('/s3/')) return { page: <BucketObjects bucket={decodeURIComponent(path.slice(4))} />, nav: '#/s3', type: 'table' }
