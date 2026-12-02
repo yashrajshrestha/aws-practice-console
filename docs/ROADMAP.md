@@ -17,7 +17,7 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - [x] 6. DynamoDB: tables, items, indexes, capacity modes, TTL, streams
 - [x] 7. S3 (complete): bucket policy editor, lifecycle rules, replication, encryption, static website, presigned URLs
 - [x] 8. Lambda: functions, triggers, environment variables, execution role
-- [ ] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
+- [x] 9. SQS and SNS: queues (standard and FIFO, DLQ), topics and subscriptions
 - [ ] 10. CloudWatch: metrics, alarms, log groups
 - [ ] 11. Route 53: hosted zones, records, routing policies, health checks
 - [ ] 12. CloudFront: distributions, origins (S3 with OAC), behaviours
@@ -67,4 +67,9 @@ Shared framework: `src/lib/kit.jsx` (ResourceTable, DetailPage, CreateForm, Conf
 - Built: functions list (deprecated runtime badge); create function (2026 runtimes: Python 3.12-3.14, Node.js 22/24, Node.js 20 marked deprecated, Ruby 3.4; arm64/x86_64; new basic execution role or existing Lambda-trusting role; memory, timeout, env var); function page with Code (editor, Deploy via a zip built in the browser), Test (sync / async / dry run, response, tail logs, duration), Monitor (CloudWatch log streams and events), Configuration (memory/timeout, environment variables, execution role, resource-based policy + allow S3, function URL IAM/NONE, reserved concurrency, triggers from SQS and DynamoDB streams), Aliases and versions (publish, alias).
 - Emulator really executes Python and Node code (log START/END/REPORT lines), validates role trust (role must trust lambda.amazonaws.com), checks SQS trigger permissions, rejects SnapStart on Node.js. Code is not downloadable from the emulator, so the editor keeps the last code deployed from this browser.
 - Next ideas: layers page, weighted aliases (canary), destinations / DLQ, container images.
+
+### 9. SQS and SNS (done 2026-12-02)
+- Built: SQS queues list (type, counts, encryption, DLQ), create queue (standard/FIFO with .fifo check, visibility timeout, retention, delay, long polling, 1 MiB max size, SSE-SQS/SSE-KMS, DLQ + max receives, content-based dedupe), queue page (send with attributes / group ID, poll and delete messages, DLQ redrive, access policy, subscribe to SNS with auto access policy, purge); SNS topics (standard/FIFO, display name, encryption), topic page (subscriptions for SQS with auto queue policy, Lambda with invoke permission, email/HTTPS/SMS pending confirmation, filter policy editor, publish with attributes), all subscriptions.
+- Emulator: DLQ after maxReceiveCount, FIFO deduplication, FIFO naming rule, SNS delivery to SQS only with a queue access policy (like AWS), filter policies applied.
+- Next ideas: delivery status logging, raw message delivery toggle, SNS DLQ per subscription.
 
