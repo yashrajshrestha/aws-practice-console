@@ -37,13 +37,13 @@ export const fmtSize = (n) => (n == null ? '-' : n < 1024 ? `${n} B` : n < 10485
 export const arnTail = (arn) => (arn || '').split(/[:/]/).pop()
 export const isNotFound = (e) => /NotFound|NoSuch|does not exist|not exist|ResourceNotFound|Invalid.*\.NotFound/i.test(`${e?.name} ${e?.message}`)
 
-const GOOD = /^(available|active|running|in-?service|enabled|issued|deployed|ok|healthy|completed|succeeded|attached|associated|ready|insync|in_sync|creation_complete|create_complete)$/i
-const BAD = /^(failed|error|deleted|unhealthy|alarm|impaired|inactive|stopped|terminated|disabled|deleting|revoked|blackhole)$/i
+const GOOD = /^(available|active|running|in-?service|enabled|issued|deployed|ok|healthy|completed|succeeded|success|compliant|attached|associated|ready|insync|in_sync|creation_complete|create_complete|update_complete)$/i
+const BAD = /^(failed|error|deleted|unhealthy|alarm|impaired|inactive|stopped|terminated|disabled|deleting|revoked|blackhole|non_compliant|drifted|rollback_complete|update_rollback_complete|create_failed)$/i
 const BUSY = /^(pending|creating|provisioning|modifying|updating|stopping|starting|deleting|in[_-]?progress|initial|draining|rebooting|backing-up|configuring)$/i
 export function State({ value }) {
   if (!value) return '-'
   const v = String(value)
-  const type = GOOD.test(v) ? 'success' : BUSY.test(v) ? 'in-progress' : BAD.test(v) ? (/alarm|failed|error|unhealthy|impaired/i.test(v) ? 'error' : 'stopped') : 'info'
+  const type = GOOD.test(v) ? 'success' : BUSY.test(v) ? 'in-progress' : BAD.test(v) ? (/alarm|failed|error|unhealthy|impaired|non_compliant|drifted|rollback/i.test(v) ? 'error' : 'stopped') : 'info'
   return <StatusIndicator type={type}>{v}</StatusIndicator>
 }
 

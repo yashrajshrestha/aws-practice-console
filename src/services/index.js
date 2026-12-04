@@ -17,6 +17,7 @@ import iamusers from './iamusers.jsx'
 import integration from './integration.jsx'
 import platform from './platform.jsx'
 import emulogs from './emulogs.jsx'
+import devops from './devops.jsx'
 
-const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...integration, ...messaging, cloudwatch, iamusers, ...secrets, ...platform, emulogs]
+const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...integration, ...messaging, cloudwatch, iamusers, ...secrets, ...platform, ...devops, emulogs]
 export default SERVICES

@@ -1,0 +1,322 @@
+<title>AWS Lab Reality Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one summary band (segmented progress + legend + filter), then a dense grid of service cards. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --fg: #1b2230; --muted: #5b6577; --line: #dde1e8;
+  --works: #1d7a46; --works-bg: #e5f4ea;
+  --built: #2456c7; --built-bg: #e6edfb;
+  --can: #9a6200; --can-bg: #fbf0d9;
+  --test: #6a7282; --test-bg: #eceef2;
+  --cant: #c62828; --cant-bg: #fde8e8; --cant-line: #f3b4b4;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1a2029; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2c3440;
+  --works: #5fd08f; --works-bg: #173325; --built: #86a9ff; --built-bg: #1b2747;
+  --can: #f0b952; --can-bg: #3a2c12; --test: #a4acba; --test-bg: #262c36;
+  --cant: #ff7b7b; --cant-bg: #3d1a1c; --cant-line: #6e2a2d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a2029; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2c3440;
+  --works: #5fd08f; --works-bg: #173325; --built: #86a9ff; --built-bg: #1b2747;
+  --can: #f0b952; --can-bg: #3a2c12; --test: #a4acba; --test-bg: #262c36;
+  --cant: #ff7b7b; --cant-bg: #3d1a1c; --cant-line: #6e2a2d; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px }
+h1 { font-size: 1.7rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 70ch }
+.summary { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px }
+.bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--test-bg) }
+.bar span { display: block; height: 100% }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.86rem }
+.legend b { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px }
+.filters { display: flex; flex-wrap: wrap; gap: 8px }
+.filters button { font: 500 0.85rem var(--sans); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer }
+.filters button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg) }
+.filters button:focus-visible { outline: 2px solid var(--built); outline-offset: 2px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: start }
+@media (max-width: 420px) { .grid { grid-template-columns: 1fr } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 10px; display: grid; gap: 10px; min-width: 0 }
+.card header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
+.card h2 { font-size: 1.02rem; margin: 0 }
+.grp { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted) }
+.pct { font: 500 0.82rem var(--mono); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums }
+.card .bar { height: 6px }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
+li { display: grid; grid-template-columns: 86px 1fr; gap: 10px; padding: 6px 8px; border-radius: 6px; font-size: 0.88rem; min-width: 0 }
+li .how { display: block; color: var(--muted); font-size: 0.8rem; font-family: var(--mono); overflow-wrap: anywhere }
+.pill { font: 600 0.68rem var(--sans); text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 6px; border-radius: 4px; text-align: center; align-self: start }
+.s-works .pill { background: var(--works-bg); color: var(--works) }
+.s-built .pill { background: var(--built-bg); color: var(--built) }
+.s-can .pill { background: var(--can-bg); color: var(--can) }
+.s-test .pill { background: var(--test-bg); color: var(--test) }
+li.s-cant { background: var(--cant-bg); box-shadow: inset 3px 0 0 var(--cant) }
+li.s-cant .txt { color: var(--cant); font-weight: 600 }
+li.s-cant .how { color: var(--cant); opacity: 0.85 }
+.s-cant .pill { background: var(--cant); color: var(--panel) }
+.foot { color: var(--muted); font-size: 0.82rem; max-width: 80ch }
+.empty { color: var(--muted) }
+@media (prefers-reduced-motion: no-preference) { .bar span { transition: width .3s ease } }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>AWS Lab Reality Checklist</h1>
+    <p class="sub">For each service in your practice console: what the local emulator already does for real, what we built with open-source tools, what open source could still add, and what <strong style="color:var(--cant)">can't be made real on a laptop</strong> (in red). Checked 4 Dec 2026, aws-emulator 1.0.385. Now includes the DevOps services added to the console (CloudFormation, ACM, Config, CodeBuild, CodePipeline, WAF, GuardDuty).</p>
+  </div>
+
+  <section class="summary" aria-label="Overall progress">
+    <div class="bar" id="overall"></div>
+    <div class="legend" id="legend"></div>
+    <div class="filters" role="group" aria-label="Show">
+      <button id="f-all" aria-pressed="true" data-f="all">All items</button>
+      <button id="f-cant" aria-pressed="false" data-f="cant">Can't only</button>
+      <button id="f-can" aria-pressed="false" data-f="can">Still to build</button>
+      <button id="f-done" aria-pressed="false" data-f="done">Real now</button>
+    </div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+
+  <p class="foot">"Real now" counts emulator features we saw work plus what we built (the EC2 runner). "Not tested" means the emulator accepts it but we have not checked it does the real thing. Open-source packages named under "Can build" run on this laptop (13 GB RAM, no GPU); only one heavy one at a time.</p>
+</div>
+
+<script>
+const S = {
+  works: { label: 'Works now', color: 'var(--works)' },
+  built: { label: 'We built', color: 'var(--built)' },
+  can:   { label: 'Can build', color: 'var(--can)' },
+  test:  { label: 'Not tested', color: 'var(--test)' },
+  cant:  { label: "Can't", color: 'var(--cant)' }
+}
+const D = [
+  ['EC2', 'Compute', [
+    ['built', 'A real Linux machine per instance', 'LXD system container (EC2 runner)'],
+    ['built', 'User data, key pair SSH, IMDSv2', 'cloud-init + metadata service on the bridge'],
+    ['built', 'Security groups enforced, live', 'nftables inside each machine'],
+    ['built', 'CPU and network metrics', 'CloudWatch namespace Runner/EC2'],
+    ['works', 'All EC2 settings: types, EBS, Spot, Fleet, placement, EIPs', 'emulator API (37 of 38 calls)'],
+    ['can', 'Reboot', 'lxc restart'],
+    ['can', 'EBS volumes as real disks, snapshots, resize', 'LXD storage volumes and snapshots'],
+    ['can', 'Real Amazon Linux 2023 image', 'images:amazonlinux/2023/cloud'],
+    ['can', 'Spot interruption notices', 'runner stops machine + IMDS notice (simulated)'],
+    ['cant', 'Create an AMI from an instance', 'emulator has no CreateImage. Stand-in: copy the disk in the console'],
+    ['cant', 'Nitro, GPU and real placement groups', 'physical AWS hardware and racks']
+  ]],
+  ['VPC', 'Networking', [
+    ['works', 'VPCs, subnets, route tables, IGW, NAT, endpoints, peering, TGW as settings', 'emulator API'],
+    ['can', 'Subnets as real networks, routes, NAT', 'LXD bridges + nftables masquerade'],
+    ['can', 'Network ACLs enforced', 'nftables (stateless rules)'],
+    ['can', 'Elastic IP / public IP reachable', 'LXD proxy device (this laptop only)'],
+    ['can', 'Network path check (would this time out?)', 'console reads routes + endpoints'],
+    ['cant', 'Real public internet IPs', 'laptop has no public address'],
+    ['cant', 'Direct Connect and Site-to-Site VPN hardware', 'physical circuits and AWS edge']
+  ]],
+  ['Lambda', 'Compute', [
+    ['works', 'Runs your code (Python, Node.js)', 'emulator executes it'],
+    ['works', 'VPC config checks the role can create network interfaces', 'tested 3 Dec'],
+    ['test', 'Layers, container images, provisioned concurrency', ''],
+    ['cant', 'Network isolation inside a private subnet', 'emulator runs functions itself; a VPC Lambda still reached the internet. Stand-in: path check']
+  ]],
+  ['Elastic Load Balancing', 'Compute', [
+    ['works', 'ALB, NLB, listeners, target groups as settings', 'emulator API'],
+    ['can', 'Real traffic to runner machines', 'HAProxy or nginx generated from target groups'],
+    ['can', 'Real health checks', 'proxy health checks; emulator target health stays fake'],
+    ['cant', 'Cross-zone / multi-AZ physical spread', 'one laptop, one zone']
+  ]],
+  ['Auto Scaling', 'Compute', [
+    ['works', 'Groups, launch templates, desired/min/max', 'emulator API'],
+    ['can', 'Launched instances boot as real machines', 'tag ec2-runner=on propagated to instances'],
+    ['can', 'Scale on real CPU', 'alarm on Runner/EC2 metric'],
+    ['cant', 'Target tracking on AWS/EC2 CPUUtilization from real machines', 'emulator refuses custom data in AWS/ namespaces']
+  ]],
+  ['ECS and ECR', 'Containers', [
+    ['works', 'Clusters, task definitions, services, repositories as settings', 'emulator API'],
+    ['can', 'Tasks really run', 'Docker or Podman (Docker inside LXD)'],
+    ['can', 'Push and pull images', 'Docker Distribution registry (registry:2)'],
+    ['cant', 'Fargate serverless isolation (Firecracker microVMs by AWS)', 'stand-in: plain containers']
+  ]],
+  ['EKS', 'Containers', [
+    ['works', 'Cluster reaches ACTIVE, nodegroups', 'emulator API'],
+    ['test', 'Endpoint is a real Kubernetes API', 'kubectl not installed yet'],
+    ['can', 'Real Kubernetes to practise on', 'k3s in an LXD machine'],
+    ['cant', 'AWS-managed control plane across 3 AZs', 'stand-in: single-node k3s']
+  ]],
+  ['S3', 'Storage', [
+    ['works', 'Buckets, objects, versioning, presigned URLs', 'emulator stores real bytes'],
+    ['works', 'Replication really copies objects', 'tested 2 Dec, under 6 s'],
+    ['test', 'Static website hosting over HTTP, lifecycle transitions', ''],
+    ['cant', '11 nines durability across facilities', 'one laptop disk']
+  ]],
+  ['EFS', 'Storage', [
+    ['works', 'File systems, mount targets, lifecycle as settings', 'emulator API'],
+    ['can', 'Shared files across runner machines', 'LXD shared custom volume (no NFS needed)'],
+    ['cant', 'Regional multi-AZ durability and elastic throughput', 'one laptop disk']
+  ]],
+  ['AWS Backup', 'Storage', [
+    ['works', 'Vaults, vault lock, plans, on-demand job COMPLETED', 'tested 2 Dec'],
+    ['test', 'Restore a backup', ''],
+    ['cant', 'Cross-account / cross-Region vault copies to real Regions', 'single fake account, one Region']
+  ]],
+  ['RDS', 'Database', [
+    ['works', 'MySQL instance with a real MySQL listener', 'emulator starts a real server'],
+    ['test', 'PostgreSQL engine, snapshots restore', ''],
+    ['can', 'Read replicas that really replicate', 'MySQL replication between two servers'],
+    ['can', 'Multi-AZ style failover', 'MySQL replica + ProxySQL, simulated'],
+    ['cant', 'Aurora storage engine and Global Database', 'AWS proprietary']
+  ]],
+  ['DynamoDB', 'Database', [
+    ['works', 'Tables, items, queries, keys', 'emulator API'],
+    ['test', 'Streams, TTL, global tables', ''],
+    ['cant', 'DAX cluster', 'AWS proprietary cache; ElastiCache-style stand-in only']
+  ]],
+  ['SQS, SNS, EventBridge', 'Integration', [
+    ['works', 'Queues, DLQs, topics, fan-out to SQS', 'tested 2 Dec'],
+    ['works', 'EventBridge rules with numeric filters deliver', 'tested 2 Dec'],
+    ['test', 'SNS email and SMS delivery', 'would need a real mail server'],
+    ['can', 'SNS email to a local inbox', 'Mailpit (local SMTP catcher)']
+  ]],
+  ['Step Functions', 'Integration', [
+    ['works', 'State machines really execute, call Lambda', 'tested 2 and 4 Dec'],
+    ['works', 'Role without permission fails with AccessDenied', 'Lab 2 template'],
+    ['test', 'Express workflows, Map and Parallel states', '']
+  ]],
+  ['API Gateway', 'Integration', [
+    ['works', 'REST APIs, resources, Lambda integration, TestInvoke', 'tested 2 Dec'],
+    ['test', 'Calling the deployed stage URL over HTTP', ''],
+    ['cant', 'Edge-optimized endpoints on CloudFront PoPs', 'AWS global network']
+  ]],
+  ['Kinesis', 'Integration', [
+    ['works', 'Streams, shards, put and get records in order', 'tested 2 Dec'],
+    ['test', 'Firehose delivery to S3', '']
+  ]],
+  ['CloudFront', 'Edge', [
+    ['works', 'Distributions as settings', 'emulator API'],
+    ['can', 'A real caching proxy in front of S3', 'nginx or Varnish locally'],
+    ['cant', 'Global edge locations, Lambda@Edge, Shield', 'AWS global network']
+  ]],
+  ['Route 53', 'Edge', [
+    ['works', 'Hosted zones and alias records answer DNS', 'NOERROR, tested 2 Dec'],
+    ['can', 'Runner machines resolve your zones', 'dnsmasq forwarding to the emulator'],
+    ['test', 'Health-check failover routing', ''],
+    ['cant', 'Anycast DNS around the world, domain registration', 'AWS global network, registrars']
+  ]],
+  ['IAM', 'Security', [
+    ['works', 'Users, groups, roles, policies, policy simulator', 'emulator API'],
+    ['works', 'Service roles are enforced (e.g. Step Functions)', 'AccessDenied seen'],
+    ['cant', 'Real sign-in with MFA devices, IAM Identity Center SSO', 'needs AWS sign-in service']
+  ]],
+  ['KMS, Secrets Manager, Parameter Store', 'Security', [
+    ['works', 'Keys, encrypt/decrypt, secrets, parameters', 'emulator API'],
+    ['test', 'Automatic secret rotation', 'needs a rotation Lambda'],
+    ['cant', 'Hardware security modules (CloudHSM, FIPS 140-3 L3)', 'physical HSMs']
+  ]],
+  ['CloudWatch', 'Management', [
+    ['works', 'Metrics, alarms, dashboards, logs as data', 'emulator API'],
+    ['built', 'Real metrics from runner machines', 'Runner/EC2 namespace'],
+    ['test', 'Alarm actions firing (SNS, Auto Scaling)', ''],
+    ['can', 'Logs shipped from machines', 'Fluent Bit with CloudWatch Logs output'],
+    ['cant', 'Built-in AWS/EC2 metrics for real machines', 'emulator refuses AWS/ namespaces']
+  ]],
+  ['CloudTrail and Organizations', 'Management', [
+    ['works', 'Trails, event history of every call', 'tested 2 Dec'],
+    ['works', 'OUs, SCPs, SCP simulation', 'tested 2 Dec'],
+    ['cant', 'Real separate member accounts and consolidated billing', 'emulator is one fake account 000000000000']
+  ]],
+  ['Systems Manager', 'Management', [
+    ['works', 'Parameter Store', 'emulator API'],
+    ['can', 'Run a command on many machines', 'console page over SSH (stand-in)'],
+    ['can', 'Browser terminal into a machine', 'xterm.js + SSH (stand-in)'],
+    ['cant', 'Session Manager and the SSM agent channel', 'emulator has no ssmmessages channel']
+  ]],
+  ['CloudFormation', 'DevOps', [
+    ['works', 'Stacks create and delete real resources (S3, SQS, VPC, DynamoDB, SNS)', 'tested 4 Dec'],
+    ['works', 'Change sets preview Add / Modify / Replace, then execute', 'tested 4 Dec'],
+    ['works', 'Drift detection per resource', 'tested 4 Dec'],
+    ['test', 'Rollback on failure, nested stacks, exports between stacks', ''],
+    ['cant', 'StackSets into real member accounts and Regions', 'emulator is one account, one Region']
+  ]],
+  ['Certificate Manager', 'DevOps', [
+    ['works', 'Request a certificate, DNS validation via Route 53, ISSUED', 'tested 4 Dec, about 20 s'],
+    ['can', 'Serve HTTPS locally with an issued-style certificate', 'mkcert or a local CA + nginx'],
+    ['cant', 'A certificate that real browsers trust', 'needs Amazon\'s public CA']
+  ]],
+  ['AWS Config', 'DevOps', [
+    ['works', 'Recorder, delivery channel (bucket policy checked), role', 'tested 4 Dec'],
+    ['works', 'Managed rules really evaluate resources', 's3-bucket-versioning-enabled: 3 compliant, 7 not'],
+    ['test', 'Other managed rules, remediation with SSM Automation, conformance packs', ''],
+    ['cant', 'Aggregators across real accounts and Regions', 'one fake account']
+  ]],
+  ['CodeBuild', 'DevOps', [
+    ['works', 'Projects, service role checked, builds go through every phase to SUCCEEDED', 'tested 4 Dec'],
+    ['can', 'Run the buildspec commands for real', 'run them in an LXD machine (EC2 runner style)'],
+    ['cant', 'Build logs from real AWS build hosts', 'builds are simulated: 1 s, no log stream']
+  ]],
+  ['CodePipeline', 'DevOps', [
+    ['works', 'S3 source → CodeBuild stages run and succeed', 'tested 4 Dec'],
+    ['works', 'Artifact store limits enforced', 'failed when a bucket hit the 1,000-object cap'],
+    ['test', 'Manual approval, CloudFormation and ECS deploy stages', ''],
+    ['cant', 'GitHub / CodeConnections source', 'needs a real GitHub app connection']
+  ]],
+  ['WAF', 'DevOps', [
+    ['works', 'Web ACLs, rate-based rules, IP sets, managed rule groups, capacity units', 'tested 4 Dec, 703 WCU'],
+    ['works', 'Associate with an ALB', 'tested 4 Dec'],
+    ['can', 'Really block requests to runner machines', 'ModSecurity (OWASP CRS) in nginx'],
+    ['cant', 'AWS managed rule signatures and Shield Advanced', 'AWS proprietary threat data']
+  ]],
+  ['GuardDuty', 'DevOps', [
+    ['works', 'Detector, sample findings by severity, archive', 'tested 4 Dec'],
+    ['cant', 'Real threat detection on your traffic', 'AWS machine learning and threat intelligence']
+  ]],
+  ['Cost Explorer', 'DevOps', [
+    ['cant', 'Costs, budgets and forecasts', 'emulator returns NotImplemented; there is no real bill']
+  ]],
+  ['Bedrock', 'AI', [
+    ['works', 'Model catalog, guardrails, knowledge base and agent settings', 'emulator API'],
+    ['can', 'Real answers from a small open model', 'Ollama (e.g. a 3B model) behind a Converse-style route'],
+    ['cant', 'Anthropic, Titan, Nova and other AWS-hosted models', 'proprietary; emulator returns a placeholder'],
+    ['cant', 'Large models on this laptop', 'no GPU, 13 GB RAM']
+  ]]
+]
+
+let filter = 'all'
+const counts = { works: 0, built: 0, can: 0, test: 0, cant: 0 }
+D.forEach(([, , items]) => items.forEach(([s]) => counts[s]++))
+const total = Object.values(counts).reduce((a, b) => a + b, 0)
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const segs = (c, t) => ['works', 'built', 'can', 'test', 'cant'].map((s) => c[s] ? `<span style="width:${(c[s] / t) * 100}%;background:${S[s].color}" title="${S[s].label}: ${c[s]}"></span>` : '').join('')
+
+document.getElementById('overall').innerHTML = segs(counts, total)
+const realNow = counts.works + counts.built
+document.getElementById('legend').innerHTML =
+  `<span><b>${realNow}/${total}</b> real now (${Math.round(realNow / total * 100)}%)</span>` +
+  ['works', 'built', 'can', 'test', 'cant'].map((s) => `<span><i class="dot" style="background:${S[s].color}"></i>${S[s].label} <b>${counts[s]}</b></span>`).join('')
+
+function render() {
+  const keep = (s) => filter === 'all' || (filter === 'cant' && s === 'cant') || (filter === 'can' && (s === 'can' || s === 'test')) || (filter === 'done' && (s === 'works' || s === 'built'))
+  const html = D.map(([name, group, items]) => {
+    const c = { works: 0, built: 0, can: 0, test: 0, cant: 0 }
+    items.forEach(([s]) => c[s]++)
+    const shown = items.filter(([s]) => keep(s))
+    if (!shown.length) return ''
+    const done = c.works + c.built
+    return `<article class="card"><header><div><div class="grp">${group}</div><h2>${esc(name)}</h2></div><span class="pct">${done}/${items.length} real · ${c.cant} can't</span></header>
+      <div class="bar">${segs(c, items.length)}</div>
+      <ul>${shown.map(([s, t, how]) => `<li class="s-${s}"><span class="pill">${S[s].label}</span><span><span class="txt">${esc(t)}</span>${how ? `<span class="how">${esc(how)}</span>` : ''}</span></li>`).join('')}</ul></article>`
+  }).join('')
+  document.getElementById('grid').innerHTML = html || '<p class="empty">Nothing in this view.</p>'
+}
+document.querySelectorAll('.filters button').forEach((b) => b.addEventListener('click', () => {
+  filter = b.dataset.f
+  document.querySelectorAll('.filters button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  try { localStorage.setItem('filter', filter) } catch {}
+  render()
+}))
+try { const f = localStorage.getItem('filter'); if (f) document.querySelector(`[data-f="${f}"]`)?.click() } catch {}
+render()
+</script>

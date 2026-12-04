@@ -58,7 +58,7 @@ function remember(path) {
 
 
 // Side navigation: sections in console order, filled from the base pages and the service registry.
-const SECTIONS = ['Compute', 'Containers', 'Storage', 'Database', 'Networking and content delivery', 'Application integration', 'Management and governance', 'Security, identity']
+const SECTIONS = ['Compute', 'Containers', 'Storage', 'Database', 'Networking and content delivery', 'Application integration', 'Developer tools', 'Management and governance', 'Security, identity']
 const BASE = {
   Compute: [
     { type: 'link', text: 'EC2 instances', href: '#/ec2' },

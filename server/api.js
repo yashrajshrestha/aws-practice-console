@@ -39,6 +39,13 @@ import * as kinesis from '@aws-sdk/client-kinesis'
 import * as cloudtrail from '@aws-sdk/client-cloudtrail'
 import * as organizations from '@aws-sdk/client-organizations'
 import * as backup from '@aws-sdk/client-backup'
+import * as cloudformation from '@aws-sdk/client-cloudformation'
+import * as acm from '@aws-sdk/client-acm'
+import * as config from '@aws-sdk/client-config-service'
+import * as codebuild from '@aws-sdk/client-codebuild'
+import * as codepipeline from '@aws-sdk/client-codepipeline'
+import * as wafv2 from '@aws-sdk/client-wafv2'
+import * as guardduty from '@aws-sdk/client-guardduty'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 const PORT = process.env.AWS_EMU_PORT || '9297'
@@ -74,7 +81,14 @@ const SERVICES = {
   kinesis: { mod: kinesis, Client: kinesis.KinesisClient },
   cloudtrail: { mod: cloudtrail, Client: cloudtrail.CloudTrailClient },
   organizations: { mod: organizations, Client: organizations.OrganizationsClient },
-  backup: { mod: backup, Client: backup.BackupClient }
+  backup: { mod: backup, Client: backup.BackupClient },
+  cloudformation: { mod: cloudformation, Client: cloudformation.CloudFormationClient },
+  acm: { mod: acm, Client: acm.ACMClient },
+  config: { mod: config, Client: config.ConfigServiceClient },
+  codebuild: { mod: codebuild, Client: codebuild.CodeBuildClient },
+  codepipeline: { mod: codepipeline, Client: codepipeline.CodePipelineClient },
+  wafv2: { mod: wafv2, Client: wafv2.WAFV2Client },
+  guardduty: { mod: guardduty, Client: guardduty.GuardDutyClient }
 }
 
 // Binary values travel as { $base64: '...' } in both directions (Lambda zips, KMS blobs, S3 bodies).
