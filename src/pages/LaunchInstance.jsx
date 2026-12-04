@@ -7,6 +7,7 @@ import Input from '@cloudscape-design/components/input'
 import Select from '@cloudscape-design/components/select'
 import Tiles from '@cloudscape-design/components/tiles'
 import Toggle from '@cloudscape-design/components/toggle'
+import Textarea from '@cloudscape-design/components/textarea'
 import Alert from '@cloudscape-design/components/alert'
 import Button from '@cloudscape-design/components/button'
 import Box from '@cloudscape-design/components/box'
@@ -108,8 +109,16 @@ export default function LaunchInstance() {
   const [publicIp, setPublicIp] = useState(null) // null = follow the subnet's setting
   const [profiles, setProfiles] = useState([])
   const [profile, setProfile] = useState({ label: 'No role', value: '' })
+  const [keyPairs, setKeyPairs] = useState([])
+  const [keyPair, setKeyPair] = useState({ label: 'No key pair', value: '' })
+  const [userData, setUserData] = useState('')
+  const [real, setReal] = useState(true) // tag ec2-runner=on so the EC2 runner boots it on this laptop
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    aws('ec2', 'DescribeKeyPairs').then((r) => setKeyPairs((r.KeyPairs || []).map((k) => ({ label: k.KeyName, value: k.KeyName, description: k.KeyType })))).catch(() => {})
+  }, [])
 
   async function loadProfiles() {
     const res = await aws('iam', 'ListInstanceProfiles').catch(() => ({ InstanceProfiles: [] }))
@@ -203,9 +212,12 @@ export default function LaunchInstance() {
       base.NetworkInterfaces = [{ DeviceIndex: 0, SubnetId: subnet?.value, Groups: group ? [group.value] : [], AssociatePublicIpAddress: publicIp }]
     }
     if (profile.value) base.IamInstanceProfile = { Name: profile.value }
-    if (name.trim()) base.TagSpecifications = [{ ResourceType: 'instance', Tags: [{ Key: 'Name', Value: name.trim() }] }]
+    if (keyPair.value) base.KeyName = keyPair.value
+    if (userData.trim()) base.UserData = btoa(unescape(encodeURIComponent(userData)))
+    const tags = [...(name.trim() ? [{ Key: 'Name', Value: name.trim() }] : []), ...(real ? [{ Key: 'ec2-runner', Value: 'on' }] : [])]
+    if (tags.length) base.TagSpecifications = [{ ResourceType: 'instance', Tags: tags }]
     return base
-  }, [image, type, subnet, group, publicIp, profile, name])
+  }, [image, type, subnet, group, publicIp, profile, name, keyPair, userData, real])
 
   const cli = [
     'aws ec2 run-instances',
@@ -215,7 +227,9 @@ export default function LaunchInstance() {
       ? `  --subnet-id ${subnet?.value || '<subnet>'} --security-group-ids ${group?.value || '<group>'}`
       : `  --network-interfaces 'DeviceIndex=0,SubnetId=${subnet?.value},Groups=${group?.value},AssociatePublicIpAddress=${publicIp}'`,
     profile.value ? `  --iam-instance-profile Name=${profile.value}` : null,
-    name.trim() ? `  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=${name.trim()}}]'` : null
+    keyPair.value ? `  --key-name ${keyPair.value}` : null,
+    userData.trim() ? '  --user-data file://user-data.sh' : null,
+    name.trim() || real ? `  --tag-specifications 'ResourceType=instance,Tags=[${[name.trim() ? `{Key=Name,Value=${name.trim()}}` : '', real ? '{Key=ec2-runner,Value=on}' : ''].filter(Boolean).join(',')}]'` : null
   ].filter(Boolean).join(' \\\n')
 
   function check(index) {
@@ -309,6 +323,9 @@ export default function LaunchInstance() {
                 <FormField label="Security group" description="The firewall around this instance.">
                   <Select selectedOption={group} options={groupOptions} onChange={({ detail }) => setGroup(detail.selectedOption)} placeholder="Choose a security group" empty="This VPC has no security groups" />
                 </FormField>
+                <FormField label="Key pair (login)" description="Its public key is put on the server so you can SSH in with the matching private key. Import your own public key under EC2 → Key pairs.">
+                  <Select selectedOption={keyPair} options={[{ label: 'No key pair', value: '' }, ...keyPairs]} onChange={({ detail }) => setKeyPair(detail.selectedOption)} empty="No key pairs yet" />
+                </FormField>
                 {wantsPublicIp && (
                   <Alert type="warning" header="This server would be reachable from the internet">
                     Web servers behind a load balancer, app servers and databases normally go in private subnets with no public IP.
@@ -337,6 +354,12 @@ export default function LaunchInstance() {
                 <Alert type="info" header="Exam tip">
                   "An application on EC2 must read S3 without long-term credentials" → attach an IAM role.
                 </Alert>
+                <FormField label="User data" description="A script (#!/bin/bash) or #cloud-config that runs once, as root, on first boot." constraintText="Runs for real when the instance runs on this laptop.">
+                  <Textarea rows={6} value={userData} placeholder={'#!/bin/bash\ndnf install -y httpd || apt-get install -y apache2\necho "hello from $(hostname)" > /var/www/html/index.html'} onChange={({ detail }) => setUserData(detail.value)} />
+                </FormField>
+                <FormField label="Run on this laptop" description="Boots a real Linux container for this instance (EC2 runner): SSH, user data, metadata service and security group rules all work. Adds the tag ec2-runner = on.">
+                  <Toggle checked={real} onChange={({ detail }) => setReal(detail.checked)}>{real ? 'Run it for real' : 'Settings only (emulator)'}</Toggle>
+                </FormField>
               </SpaceBetween>
             </Container>
           )
@@ -356,6 +379,9 @@ export default function LaunchInstance() {
                   <Pair label="Public IP">{wantsPublicIp ? 'Yes' : 'No'}</Pair>
                   <Pair label="Security group">{group?.label}</Pair>
                   <Pair label="IAM role">{profile.value || 'None'}</Pair>
+                  <Pair label="Key pair">{keyPair.value || 'None'}</Pair>
+                  <Pair label="User data">{userData.trim() ? `${userData.trim().split('\n').length} lines` : 'None'}</Pair>
+                  <Pair label="Runs on this laptop">{real ? 'Yes (EC2 runner)' : 'No'}</Pair>
                 </ColumnLayout>
               </Container>
               <Container header={<Header variant="h2" description="The wizard sends exactly this. Try it in a terminal next time.">Same thing as a command</Header>}>

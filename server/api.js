@@ -223,6 +223,17 @@ export async function apiHandler(req, res) {
     }
   }
 
+  // EC2 runner status (runner/ec2-runner.js writes it every 5 s). Read-only, fixed path.
+  if (req.method === 'GET' && req.url.startsWith('/ec2-runner')) {
+    try {
+      const s = JSON.parse(fs.readFileSync(path.join(os.homedir(), 'ec2-runner', 'state.json'), 'utf8'))
+      const age = Date.now() - Date.parse(s.updated)
+      return send(res, 200, { ...s, online: age < 20000 && !s.error, ageSeconds: Math.round(age / 1000) })
+    } catch {
+      return send(res, 200, { online: false, instances: {}, error: 'The EC2 runner has not run yet. Start it: ~/aws-practice-console/runner/start.sh' })
+    }
+  }
+
   try {
     if (req.method === 'GET' && req.url.startsWith('/status')) {
       await getClients()

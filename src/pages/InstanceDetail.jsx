@@ -14,6 +14,7 @@ import Badge from '@cloudscape-design/components/badge'
 import Box from '@cloudscape-design/components/box'
 import Link from '@cloudscape-design/components/link'
 import Spinner from '@cloudscape-design/components/spinner'
+import Toggle from '@cloudscape-design/components/toggle'
 import { aws, tagName } from '../api.js'
 import { useHelp, useNotify } from '../App.jsx'
 import { explain, tableFor } from './Network.jsx'
@@ -83,6 +84,72 @@ async function loadEverything(id) {
   }
   const role = profile?.Roles?.[0] || null
   return { inst, subnet, vpc, groups, volumes, net, role }
+}
+
+const RUNNER_STATUS = { running: 'success', starting: 'in-progress', waiting: 'pending', stopped: 'stopped', off: 'stopped', deleted: 'stopped', 'not run': 'warning', 'not created': 'stopped' }
+
+// The EC2 runner (runner/ec2-runner.js) boots a real LXD container for instances tagged ec2-runner=on.
+function RealMachine({ inst, onChange }) {
+  const notify = useNotify()
+  const [runner, setRunner] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const id = inst.InstanceId
+  const on = /^(on|true|yes)$/i.test(inst.Tags?.find((t) => t.Key === 'ec2-runner')?.Value || '')
+
+  useEffect(() => {
+    let alive = true
+    const load = () => fetch('/api/ec2-runner').then((r) => r.json()).then((r) => alive && setRunner(r)).catch(() => {})
+    load()
+    const t = setInterval(load, 4000)
+    return () => { alive = false; clearInterval(t) }
+  }, [])
+
+  async function toggle(checked) {
+    setBusy(true)
+    try {
+      if (checked) await aws('ec2', 'CreateTags', { Resources: [id], Tags: [{ Key: 'ec2-runner', Value: 'on' }] })
+      else await aws('ec2', 'DeleteTags', { Resources: [id], Tags: [{ Key: 'ec2-runner' }] })
+      notify('success', checked ? `${id} will boot on this laptop in a few seconds.` : `${id} is back to settings only; its container is removed.`)
+      onChange()
+    } catch (e) {
+      notify('error', e.message)
+    }
+    setBusy(false)
+  }
+
+  const r = runner?.instances?.[id]
+  const status = !runner?.online ? 'runner offline' : r?.status || (on ? 'starting' : 'off')
+  return (
+    <Container
+      header={
+        <Header
+          variant="h2"
+          description="Boots a real Linux container on this laptop for this instance. User data runs, SSH works with the key pair, 169.254.169.254 answers, and the security group rules are enforced."
+          actions={<Toggle checked={on} disabled={busy || inst.State?.Name === 'terminated'} onChange={({ detail }) => toggle(detail.checked)}>Run on this laptop</Toggle>}
+        >
+          Real machine (EC2 runner)
+        </Header>
+      }
+    >
+      {!runner?.online ? (
+        <Box color="text-status-warning">
+          The EC2 runner is not running{runner?.error ? `: ${runner.error}` : ''}. Start it in WSL: <Box variant="code">~/aws-practice-console/runner/start.sh</Box>
+        </Box>
+      ) : (
+        <KeyValuePairs
+          columns={3}
+          items={[
+            { label: 'Machine', value: <StatusIndicator type={RUNNER_STATUS[status] || 'info'}>{status}</StatusIndicator> },
+            { label: 'Machine IP (on this laptop)', value: r?.ip || '-' },
+            { label: 'SSH', value: r?.ssh ? <Box variant="code">{`ssh -i <your-private-key> ${r.ssh.replace('ssh ', '')}`}</Box> : r?.ip ? 'No key pair: SSH not possible (like AWS)' : '-' },
+            { label: 'Security groups enforced', value: r?.firewall || '-' },
+            { label: 'CPU (last minute)', value: r?.cpu ? `${r.cpu} · CloudWatch Runner/EC2` : '-' },
+            { label: 'Note', value: r?.error ? <Box color="text-status-error">{r.error}</Box> : r?.note || (r?.userData ? 'User data runs at first boot (as root)' : '-') }
+          ]}
+        />
+      )}
+    </Container>
+  )
 }
 
 export default function InstanceDetail({ id }) {
@@ -172,6 +239,8 @@ export default function InstanceDetail({ id }) {
             ]}
           />
         </Container>
+
+        <RealMachine inst={inst} onChange={load} />
 
         <Tabs
           activeTabId={tab}
