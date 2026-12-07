@@ -46,6 +46,8 @@ import * as codebuild from '@aws-sdk/client-codebuild'
 import * as codepipeline from '@aws-sdk/client-codepipeline'
 import * as wafv2 from '@aws-sdk/client-wafv2'
 import * as guardduty from '@aws-sdk/client-guardduty'
+import * as dlm from '@aws-sdk/client-dlm'
+import * as savingsplans from '@aws-sdk/client-savingsplans'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 const PORT = process.env.AWS_EMU_PORT || '9297'
@@ -88,7 +90,9 @@ const SERVICES = {
   codebuild: { mod: codebuild, Client: codebuild.CodeBuildClient },
   codepipeline: { mod: codepipeline, Client: codepipeline.CodePipelineClient },
   wafv2: { mod: wafv2, Client: wafv2.WAFV2Client },
-  guardduty: { mod: guardduty, Client: guardduty.GuardDutyClient }
+  guardduty: { mod: guardduty, Client: guardduty.GuardDutyClient },
+  dlm: { mod: dlm, Client: dlm.DLMClient },
+  savingsplans: { mod: savingsplans, Client: savingsplans.SavingsplansClient }
 }
 
 // Binary values travel as { $base64: '...' } in both directions (Lambda zips, KMS blobs, S3 bodies).
@@ -150,7 +154,7 @@ async function getClients() {
   if (who.Account !== FAKE_ACCOUNT) {
     throw Object.assign(new Error(`Refusing to continue: account ${who.Account} is not the emulator's fake account`), { name: 'NotTheEmulator' })
   }
-  cache = { mtime, clients }
+  cache = { mtime, clients, base, regional: {} }
   return clients
 }
 
@@ -266,7 +270,8 @@ export async function apiHandler(req, res) {
       return send(res, 200, { url, expires: Number(expires) })
     }
 
-    const { service, command, input: rawInput = {} } = JSON.parse((await readBody(req)) || '{}')
+    const { service, command, input: rawInput = {}, region } = JSON.parse((await readBody(req)) || '{}')
+    if (region !== undefined && !/^[a-z]{2}(-[a-z]+)+-\d$/.test(region)) return send(res, 400, { error: { name: 'BadRequest', message: 'Bad region name' } })
     const input = decodeBinary(rawInput)
     const svc = SERVICES[service]
     if (!svc) return send(res, 400, { error: { name: 'BadRequest', message: `Unknown service: ${service}` } })
@@ -281,7 +286,13 @@ export async function apiHandler(req, res) {
     }
 
     const clients = await getClients()
-    const { $metadata, ...result } = await clients[service].send(new Command(input))
+    // Other Regions (EC2 Global View): same local emulator endpoint, only the signing Region changes.
+    let client = clients[service]
+    if (region && region !== 'us-east-1') {
+      const k = `${service}:${region}`
+      client = cache.regional[k] ||= new svc.Client({ ...cache.base, ...svc.extra, region })
+    }
+    const { $metadata, ...result } = await client.send(new Command(input))
     send(res, 200, await encodeBinary(result))
   } catch (err) {
     if (err.name === 'EmulatorNotFound' || err.code === 'ECONNREFUSED') cache = null

@@ -1,10 +1,10 @@
 // Calls one AWS action on the local emulator through the bridge.
 // Example: aws('ec2', 'DescribeInstances', {})
-export async function aws(service, command, input = {}) {
+export async function aws(service, command, input = {}, region) {
   const res = await fetch('/api/call', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-practice-console': '1' },
-    body: JSON.stringify({ service, command, input })
+    body: JSON.stringify({ service, command, input, ...(region ? { region } : {}) })
   })
   const data = await res.json().catch(() => ({ error: { name: 'Error', message: 'Bad response from the bridge' } }))
   if (!res.ok) {

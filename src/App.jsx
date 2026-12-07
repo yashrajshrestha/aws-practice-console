@@ -18,6 +18,18 @@ import Policies from './pages/Policies.jsx'
 import InstanceDetail from './pages/InstanceDetail.jsx'
 import PolicyEditor from './pages/PolicyEditor.jsx'
 import SERVICES from './services/index.js'
+import { EC2_NAV } from './services/ec2more.jsx'
+
+// Like the real console: inside EC2 (and its Load Balancing / Auto Scaling pages) the side menu is
+// EC2's own. Pages shared with VPC (security groups) keep whichever menu you came from.
+const EC2_PATH = /^\/(ec2|asg|elb)(\/|\?|$)/
+const SHARED_PATH = /^\/vpc\/sgs(\/|$)/
+let lastMenu = 'all'
+function menuFor(path) {
+  if (EC2_PATH.test(path)) lastMenu = 'ec2'
+  else if (!SHARED_PATH.test(path)) lastMenu = 'all'
+  return lastMenu
+}
 import { go, NotifyContext, useNotify, HelpContext, useHelp, recentPages, rememberPage } from './shell.jsx'
 
 // Older pages import these from App.jsx; keep them available.
@@ -143,7 +155,9 @@ export default function App() {
         <AppLayout
           headerSelector="#top-nav"
           contentType={current.type}
-          navigation={<SideNavigation header={{ href: '#/', text: 'Services' }} activeHref={current.nav} items={NAV} />}
+          navigation={menuFor(path) === 'ec2'
+            ? <SideNavigation header={{ href: '#/ec2/dashboard', text: 'EC2' }} activeHref={current.nav === '#/ec2/launch' ? '#/ec2' : current.nav} items={EC2_NAV} />
+            : <SideNavigation header={{ href: '#/', text: 'Services' }} activeHref={current.nav} items={NAV} />}
           notifications={
             <Flashbar
               items={[
