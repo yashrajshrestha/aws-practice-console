@@ -18,6 +18,7 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import { useNotify } from '../shell.jsx'
 import { aws, fmtDate, fmtSize, State, ResourceTable, DetailPage, CreateForm, SubTable, Json, crumbs } from '../lib/kit.jsx'
 import { makeZip, toBase64 } from '../lib/zip.js'
+import VpcTab from './lambdaVpc.jsx'
 
 const base = (text, href) => crumbs(['Lambda', '#/lambda'], [text, href])
 const enc = encodeURIComponent
@@ -367,6 +368,7 @@ function FunctionPage({ name }) {
         { id: 'test', label: 'Test', content: <TestTab fn={f} /> },
         { id: 'monitor', label: 'Monitor', content: <MonitorTab fn={f} /> },
         { id: 'config', label: 'Configuration', content: <ConfigTab fn={f} reload={reload} /> },
+        { id: 'vpc', label: 'VPC', content: <VpcTab fn={f} reload={reload} /> },
         { id: 'versions', label: 'Aliases and versions', content: <VersionsTab fn={f} /> }
       ]}
     />
