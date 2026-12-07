@@ -48,6 +48,10 @@ import * as wafv2 from '@aws-sdk/client-wafv2'
 import * as guardduty from '@aws-sdk/client-guardduty'
 import * as dlm from '@aws-sdk/client-dlm'
 import * as savingsplans from '@aws-sdk/client-savingsplans'
+import * as s3control from '@aws-sdk/client-s3-control'
+import * as s3tables from '@aws-sdk/client-s3tables'
+import * as s3vectors from '@aws-sdk/client-s3vectors'
+import * as accessanalyzer from '@aws-sdk/client-accessanalyzer'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 const PORT = process.env.AWS_EMU_PORT || '9297'
@@ -92,7 +96,13 @@ const SERVICES = {
   wafv2: { mod: wafv2, Client: wafv2.WAFV2Client },
   guardduty: { mod: guardduty, Client: guardduty.GuardDutyClient },
   dlm: { mod: dlm, Client: dlm.DLMClient },
-  savingsplans: { mod: savingsplans, Client: savingsplans.SavingsplansClient }
+  savingsplans: { mod: savingsplans, Client: savingsplans.SavingsplansClient },
+  // S3 Control normally puts the account ID in the hostname (000000000000.s3-control...). Pin it to
+  // the emulator's address instead, still signed as "s3".
+  s3control: { mod: s3control, Client: s3control.S3ControlClient, extra: { disableHostPrefix: true, endpointProvider: () => ({ url: new URL(`${ENDPOINT}/`), properties: { authSchemes: [{ name: 'sigv4', signingName: 's3', signingRegion: 'us-east-1', disableDoubleEncoding: true }] } }) } },
+  s3tables: { mod: s3tables, Client: s3tables.S3TablesClient },
+  s3vectors: { mod: s3vectors, Client: s3vectors.S3VectorsClient },
+  accessanalyzer: { mod: accessanalyzer, Client: accessanalyzer.AccessAnalyzerClient }
 }
 
 // Binary values travel as { $base64: '...' } in both directions (Lambda zips, KMS blobs, S3 bodies).

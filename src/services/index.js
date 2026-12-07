@@ -19,6 +19,7 @@ import platform from './platform.jsx'
 import emulogs from './emulogs.jsx'
 import devops from './devops.jsx'
 import ec2more from './ec2more.jsx'
+import s3more from './s3more.jsx'
 
-const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...integration, ...messaging, cloudwatch, iamusers, ...secrets, ...platform, ...devops, ec2more, emulogs]
+const SERVICES = [ec2, lambda, elb, asg, s3, rds, dynamodb, vpc, ...edge, ...integration, ...messaging, cloudwatch, iamusers, ...secrets, ...platform, ...devops, ec2more, s3more, emulogs]
 export default SERVICES

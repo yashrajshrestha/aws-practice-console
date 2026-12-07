@@ -19,16 +19,22 @@ import InstanceDetail from './pages/InstanceDetail.jsx'
 import PolicyEditor from './pages/PolicyEditor.jsx'
 import SERVICES from './services/index.js'
 import { EC2_NAV } from './services/ec2more.jsx'
+import { S3_NAV } from './services/s3more.jsx'
 
-// Like the real console: inside EC2 (and its Load Balancing / Auto Scaling pages) the side menu is
-// EC2's own. Pages shared with VPC (security groups) keep whichever menu you came from.
-const EC2_PATH = /^\/(ec2|asg|elb)(\/|\?|$)/
+// Like the real console: inside a service the side menu is that service's own.
+// EC2 includes its Load Balancing and Auto Scaling pages. Pages shared with VPC (security groups)
+// keep whichever menu you came from.
+const MENUS = {
+  ec2: { match: /^\/(ec2|asg|elb)(\/|\?|$)/, header: { href: '#/ec2/dashboard', text: 'EC2' }, items: EC2_NAV, active: (nav) => (nav === '#/ec2/launch' ? '#/ec2' : nav) },
+  s3: { match: /^\/s3(-|\/|\?|$)/, header: { href: '#/s3', text: 'Amazon S3' }, items: S3_NAV, active: (nav) => nav }
+}
 const SHARED_PATH = /^\/vpc\/sgs(\/|$)/
 let lastMenu = 'all'
 function menuFor(path) {
-  if (EC2_PATH.test(path)) lastMenu = 'ec2'
-  else if (!SHARED_PATH.test(path)) lastMenu = 'all'
-  return lastMenu
+  const hit = Object.keys(MENUS).find((k) => MENUS[k].match.test(path))
+  if (hit) lastMenu = hit
+  else if (!(SHARED_PATH.test(path) && lastMenu === 'ec2')) lastMenu = 'all'
+  return MENUS[lastMenu]
 }
 import { go, NotifyContext, useNotify, HelpContext, useHelp, recentPages, rememberPage } from './shell.jsx'
 
@@ -155,9 +161,12 @@ export default function App() {
         <AppLayout
           headerSelector="#top-nav"
           contentType={current.type}
-          navigation={menuFor(path) === 'ec2'
-            ? <SideNavigation header={{ href: '#/ec2/dashboard', text: 'EC2' }} activeHref={current.nav === '#/ec2/launch' ? '#/ec2' : current.nav} items={EC2_NAV} />
-            : <SideNavigation header={{ href: '#/', text: 'Services' }} activeHref={current.nav} items={NAV} />}
+          navigation={(() => {
+            const menu = menuFor(path)
+            return menu
+              ? <SideNavigation header={menu.header} activeHref={menu.active(current.nav)} items={menu.items} />
+              : <SideNavigation header={{ href: '#/', text: 'Services' }} activeHref={current.nav} items={NAV} />
+          })()}
           notifications={
             <Flashbar
               items={[
