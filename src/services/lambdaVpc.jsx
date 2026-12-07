@@ -79,16 +79,22 @@ export default function VpcTab({ fn, reload }) {
   const [busy, setBusy] = useState(false)
   const refresh = () => { reload(); reloadNet() }
 
-  async function pickVpc(o) {
+  // keep: start the form with the function's current subnets and security groups (Edit).
+  async function pickVpc(o, keep = false) {
     setVpc(o)
     setSubnetSel([])
     setSgSel([])
     const f = [{ Name: 'vpc-id', Values: [o.value] }]
     const [s, g, t] = await Promise.all([aws('ec2', 'DescribeSubnets', { Filters: f }), aws('ec2', 'DescribeSecurityGroups', { Filters: f }), aws('ec2', 'DescribeRouteTables', { Filters: f })])
-    setOpts({
+    const next = {
       subnets: (s.Subnets || []).map((x) => { const k = explain(x, t.RouteTables || []).kind; return { value: x.SubnetId, label: `${tagName(x.Tags) || x.SubnetId}`, description: `${x.SubnetId} · ${x.AvailabilityZone} · ${x.CidrBlock}`, tags: [k] } }),
       sgs: (g.SecurityGroups || []).map((x) => ({ value: x.GroupId, label: x.GroupName, description: x.GroupId }))
-    })
+    }
+    setOpts(next)
+    if (keep) {
+      setSubnetSel(next.subnets.filter((x) => (vc.SubnetIds || []).includes(x.value)))
+      setSgSel(next.sgs.filter((x) => (vc.SecurityGroupIds || []).includes(x.value)))
+    }
   }
 
   async function save(SubnetIds, SecurityGroupIds) {
@@ -117,7 +123,7 @@ export default function VpcTab({ fn, reload }) {
         </Alert>
       )}
 
-      <Container header={<Header variant="h2" description="Lambda puts a network interface (ENI) in each chosen subnet. Pick private subnets in at least two Availability Zones." actions={inVpc && !vpc && <SpaceBetween direction="horizontal" size="xs"><Button onClick={() => pickVpc(n.vpcs.map((v) => ({ value: v.VpcId, label: v.VpcId })).find((o) => o.value === vc.VpcId))}>Edit</Button><Button loading={busy} onClick={() => save([], [])}>Detach from VPC</Button></SpaceBetween>}>VPC</Header>}>
+      <Container header={<Header variant="h2" description="Lambda puts a network interface (ENI) in each chosen subnet. Pick private subnets in at least two Availability Zones." actions={inVpc && !vpc && <SpaceBetween direction="horizontal" size="xs"><Button onClick={() => pickVpc(n.vpcs.map((v) => ({ value: v.VpcId, label: v.VpcId })).find((o) => o.value === vc.VpcId), true)}>Edit</Button><Button loading={busy} onClick={() => save([], [])}>Detach from VPC</Button></SpaceBetween>}>VPC</Header>}>
         {inVpc && !vpc ? (
           <KeyValuePairs columns={3} items={[
             { label: 'VPC', value: vc.VpcId },
@@ -148,7 +154,7 @@ export default function VpcTab({ fn, reload }) {
           items={result.rows} trackBy="id" wrapLines
           columnDefinitions={[
             { id: 'd', header: 'Destination', cell: (x) => <b>{x.dest}</b> },
-            { id: 'r', header: 'Result', cell: (x) => (x.ok ? <StatusIndicator type="success">{x.via === 'nat' && x.id !== 'internet' ? 'Reachable via NAT' : 'Reachable'}</StatusIndicator> : <StatusIndicator type="error">Times out</StatusIndicator>) },
+            { id: 'r', header: 'Result', width: 180, cell: (x) => (x.ok ? <StatusIndicator type="success">{x.via === 'nat' && x.id !== 'internet' ? 'Reachable via NAT' : 'Reachable'}</StatusIndicator> : <StatusIndicator type="error">Times out</StatusIndicator>) },
             { id: 'w', header: 'Why', cell: (x) => x.why },
             { id: 'f', header: 'Fix', cell: (x) => <FixButton row={x} fn={fn} n={n} reload={reloadNet} /> }
           ]}
