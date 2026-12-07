@@ -7,6 +7,7 @@ import HelpPanel from '@cloudscape-design/components/help-panel'
 import { status } from './api.js'
 import Home from './pages/Home.jsx'
 import Instances from './pages/Instances.jsx'
+import Ec2Dashboard from './pages/Ec2Dashboard.jsx'
 import LaunchInstance from './pages/LaunchInstance.jsx'
 import Network from './pages/Network.jsx'
 import CreateVpc from './pages/CreateVpc.jsx'
@@ -61,6 +62,7 @@ function remember(path) {
 const SECTIONS = ['Compute', 'Containers', 'Storage', 'Database', 'Networking and content delivery', 'Application integration', 'Developer tools', 'Management and governance', 'Security, identity']
 const BASE = {
   Compute: [
+    { type: 'link', text: 'EC2 Dashboard', href: '#/ec2/dashboard' },
     { type: 'link', text: 'EC2 instances', href: '#/ec2' },
     { type: 'link', text: 'Launch instance', href: '#/ec2/launch' }
   ],
@@ -86,6 +88,7 @@ const NAV = [
 function route(path) {
   const hit = registryRoute(path)
   if (hit) return { page: <React.Fragment key={path}>{hit.r.render(hit.m, path)}</React.Fragment>, nav: hit.r.nav || `#${path}`, type: hit.r.type || 'default' }
+  if (path === '/ec2/dashboard') return { page: <Ec2Dashboard />, nav: '#/ec2/dashboard', type: 'dashboard' }
   if (path === '/ec2') return { page: <Instances />, nav: '#/ec2', type: 'table' }
   if (path.split('?')[0] === '/ec2/launch') return { page: <LaunchInstance />, nav: '#/ec2/launch', type: 'wizard' }
   if (path.startsWith('/ec2/i-')) return { page: <InstanceDetail key={path} id={path.slice(5)} />, nav: '#/ec2', type: 'default' }
