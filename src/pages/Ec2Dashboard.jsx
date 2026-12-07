@@ -160,7 +160,7 @@ export default function Ec2Dashboard() {
             <Container header={<Header variant="h2">Account attributes</Header>}>
               <KeyValuePairs columns={1} items={[
                 { label: 'Default VPC', value: d.defaultVpc ? <Link href="#/vpc">{d.defaultVpc.VpcId}</Link> : 'None (deleted)' },
-                { label: 'Data protection and security', value: d.ebsEnc == null ? '-' : d.ebsEnc ? <StatusIndicator type="success">EBS encryption by default: on</StatusIndicator> : <StatusIndicator type="stopped">EBS encryption by default: off</StatusIndicator> },
+                { label: <Link href="#/ec2/settings">Data protection and security</Link>, value: d.ebsEnc == null ? '-' : d.ebsEnc ? <StatusIndicator type="success">EBS encryption by default: on</StatusIndicator> : <StatusIndicator type="stopped">EBS encryption by default: off</StatusIndicator> },
                 { label: 'Zones', value: `${d.azs.length} in ${REGION}` },
                 { label: 'EC2 Serial Console', value: 'Off (not in the emulator)' },
                 { label: 'Default credit specification', value: 'T2: standard · T3/T3a/T4g: unlimited' }

@@ -17,6 +17,11 @@ import Select from '@cloudscape-design/components/select'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
+import Tabs from '@cloudscape-design/components/tabs'
+import Checkbox from '@cloudscape-design/components/checkbox'
+import RadioGroup from '@cloudscape-design/components/radio-group'
+import FormField from '@cloudscape-design/components/form-field'
+import BreadcrumbGroup from '@cloudscape-design/components/breadcrumb-group'
 import { useHelp, useNotify } from '../shell.jsx'
 import { aws, tagName, fmtDate, State, ResourceTable, CreateForm, useData, loaders, crumbs } from '../lib/kit.jsx'
 
@@ -386,29 +391,59 @@ function TrustStores() {
   )
 }
 
-// ---------------------------------------------------------------- Settings
+// ---------------------------------------------------------------- Settings (laid out like the real console)
+const settingsNotes = { title: 'Exam notes: EC2 account settings', body: <div><ul><li><b>EBS encryption by default</b> (per Region): every new volume and snapshot copy is encrypted, with <b>aws/ebs</b> or your own KMS key. Easiest way to meet "all volumes must be encrypted". Existing volumes stay as they are.</li><li><b>Block public access for EBS snapshots / AMIs</b>: stop anyone sharing snapshots or images with everyone.</li><li><b>IMDS defaults</b>: require IMDSv2 for every new instance in the Region.</li><li><b>T-family credit specification</b>: unlimited lets burstable instances run above baseline for an extra charge.</li><li><b>EC2 Serial Console</b>: text console for fixing instances that do not boot or have no network.</li></ul></div> }
+// The emulator has no Get/ModifyEbsDefaultKmsKeyId, so the chosen key is kept in this browser.
+const KEY_STORE = 'pc-ebs-default-kms-key'
+const savedKey = () => { try { return localStorage.getItem(KEY_STORE) || 'alias/aws/ebs' } catch { return 'alias/aws/ebs' } }
+const SNAP_BPA = { 'block-all-sharing': 'Block all public sharing', 'block-new-sharing': 'Block new public sharing', unblocked: 'Off (public sharing allowed)' }
+
+async function loadDataProtection() {
+  const [enc, key, snap, ami] = await Promise.all([
+    aws('ec2', 'GetEbsEncryptionByDefault').then((x) => x.EbsEncryptionByDefault).catch(() => null),
+    aws('ec2', 'GetEbsDefaultKmsKeyId').then((x) => x.KmsKeyId).catch(() => savedKey()),
+    aws('ec2', 'GetSnapshotBlockPublicAccessState').then((x) => x.State).catch(() => null),
+    aws('ec2', 'GetImageBlockPublicAccessState').then((x) => x.ImageBlockPublicAccessState).catch(() => null)
+  ])
+  return { enc, key, snap, ami }
+}
+
 function Settings() {
   const notify = useNotify()
-  useHelp('Exam notes: EC2 account settings', <div><ul><li><b>EBS encryption by default</b> (per Region): every new volume and snapshot copy is encrypted. Easiest way to meet "all volumes must be encrypted".</li><li><b>IMDS defaults</b>: require IMDSv2 for every new instance in the Region.</li><li><b>T-family credit specification</b>: unlimited lets burstable instances run above baseline for an extra charge.</li><li><b>EC2 Serial Console</b>: text console for fixing instances that do not boot or have no network.</li></ul></div>)
+  useHelp(settingsNotes.title, settingsNotes.body)
   const [family, setFamily] = useState({ value: 't3', label: 't3' })
   const { data, reload } = useData(async () => {
-    const [enc, serial, imds, credit] = await Promise.all([
-      aws('ec2', 'GetEbsEncryptionByDefault').then((x) => x.EbsEncryptionByDefault).catch(() => null),
+    const [dp, serial, imds, credit, azs] = await Promise.all([
+      loadDataProtection(),
       aws('ec2', 'GetSerialConsoleAccessStatus').then((x) => x.SerialConsoleAccessEnabled).catch(() => null),
       aws('ec2', 'GetInstanceMetadataDefaults').then((x) => x.AccountLevel || {}).catch(() => null),
-      aws('ec2', 'GetDefaultCreditSpecification', { InstanceFamily: family.value }).then((x) => x.InstanceFamilyCreditSpecification?.CpuCredits).catch(() => null)
+      aws('ec2', 'GetDefaultCreditSpecification', { InstanceFamily: family.value }).then((x) => x.InstanceFamilyCreditSpecification?.CpuCredits).catch(() => null),
+      aws('ec2', 'DescribeAvailabilityZones').then((x) => x.AvailabilityZones || []).catch(() => [])
     ])
-    return { enc, serial, imds, credit }
+    return { ...dp, serial, imds, credit, azs }
   }, [family.value])
   const act = async (fn, msg) => { try { await fn(); notify('success', msg); reload() } catch (e) { notify('error', errText(e)) } }
   if (!data) return null
+  const onOff = (v) => (v ? <StatusIndicator type="success">Enabled</StatusIndicator> : <StatusIndicator type="stopped">Disabled</StatusIndicator>)
+  const dataProtection = (
+    <SpaceBetween size="l">
+      <Container header={<Header variant="h2" description="Encrypt new EBS volumes and snapshot copies by default in this Region." actions={<Button href="#/ec2/settings/ebs-encryption">Manage</Button>}>EBS encryption</Header>}>
+        <KeyValuePairs columns={2} items={[{ label: 'Always encrypt new EBS volumes', value: data.enc == null ? '-' : onOff(data.enc) }, { label: 'Default encryption key', value: data.key || 'alias/aws/ebs' }]} />
+      </Container>
+      <Container header={<Header variant="h2" description="Stop EBS snapshots in this Region being shared publicly." actions={<Button href="#/ec2/settings/snapshot-bpa">Manage</Button>}>Block public access for EBS snapshots</Header>}>
+        <KeyValuePairs columns={1} items={[{ label: 'Public access', value: data.snap ? (data.snap === 'unblocked' ? <StatusIndicator type="stopped">{SNAP_BPA[data.snap]}</StatusIndicator> : <StatusIndicator type="success">{SNAP_BPA[data.snap]}</StatusIndicator>) : '-' }]} />
+      </Container>
+      <Container header={<Header variant="h2" description="Stop AMIs in this Region being shared publicly." actions={<Button href="#/ec2/settings/ami-bpa">Manage</Button>}>Block public access for AMIs</Header>}>
+        <KeyValuePairs columns={1} items={[{ label: 'Public access', value: data.ami ? (data.ami === 'unblocked' ? <StatusIndicator type="stopped">Off (new public sharing allowed)</StatusIndicator> : <StatusIndicator type="success">New public sharing blocked</StatusIndicator>) : '-' }]} />
+      </Container>
+    </SpaceBetween>
+  )
   return (
-    <ContentLayout header={<Header variant="h1" description={'Account-wide EC2 settings for US East (N. Virginia).'}>Settings</Header>}>
-      <SpaceBetween size="l">
-        <Container header={<Header variant="h2" description="New EBS volumes and snapshot copies are encrypted automatically.">EBS encryption</Header>}>
-          {data.enc == null ? <Box>Not available</Box> : <Toggle checked={data.enc} onChange={({ detail }) => act(() => aws('ec2', detail.checked ? 'EnableEbsEncryptionByDefault' : 'DisableEbsEncryptionByDefault'), `EBS encryption by default ${detail.checked ? 'on' : 'off'}.`)}>Always encrypt new EBS volumes</Toggle>}
-        </Container>
-        <Container header={<Header variant="h2" description="Defaults for instances launched without their own metadata options.">Instance metadata defaults</Header>}>
+    <ContentLayout header={<Header variant="h1" description="Account-wide EC2 settings for US East (N. Virginia).">Settings</Header>}>
+      <Tabs tabs={[
+        { id: 'dp', label: 'Data protection and security', content: dataProtection },
+        { id: 'imds', label: 'Instance metadata defaults', content: (
+          <Container header={<Header variant="h2" description="Defaults for instances launched without their own metadata options.">Instance metadata defaults</Header>}>
           {data.imds == null ? <Box>Not available in the emulator</Box> : (
             <SpaceBetween size="s">
               <Box>Current: {data.imds.HttpTokens ? <b>{data.imds.HttpTokens === 'required' ? 'IMDSv2 only' : 'IMDSv1 and v2'}</b> : 'no account default (each AMI decides)'}</Box>
@@ -418,17 +453,121 @@ function Settings() {
               </SpaceBetween>
             </SpaceBetween>
           )}
-        </Container>
-        <Container header={<Header variant="h2" description="What a burstable instance does when it runs out of CPU credits.">Default credit specification</Header>}>
-          <SpaceBetween direction="horizontal" size="s">
-            <Select selectedOption={family} onChange={({ detail }) => setFamily(detail.selectedOption)} options={['t2', 't3', 't3a', 't4g'].map((f) => ({ value: f, label: f }))} />
-            <Box padding={{ top: 'xs' }}>{data.credit ? <b>{data.credit}</b> : '-'}</Box>
-            <Button onClick={() => act(() => aws('ec2', 'ModifyDefaultCreditSpecification', { InstanceFamily: family.value, CpuCredits: data.credit === 'unlimited' ? 'standard' : 'unlimited' }), 'Credit specification changed.')}>Switch to {data.credit === 'unlimited' ? 'standard' : 'unlimited'}</Button>
+          </Container>
+        ) },
+        { id: 'credit', label: 'Default credit specification', content: (
+          <Container header={<Header variant="h2" description="What a burstable instance does when it runs out of CPU credits.">Default credit specification</Header>}>
+            <SpaceBetween direction="horizontal" size="s">
+              <Select selectedOption={family} onChange={({ detail }) => setFamily(detail.selectedOption)} options={['t2', 't3', 't3a', 't4g'].map((f) => ({ value: f, label: f }))} />
+              <Box padding={{ top: 'xs' }}>{data.credit ? <b>{data.credit}</b> : '-'}</Box>
+              <Button onClick={() => act(() => aws('ec2', 'ModifyDefaultCreditSpecification', { InstanceFamily: family.value, CpuCredits: data.credit === 'unlimited' ? 'standard' : 'unlimited' }), 'Credit specification changed.')}>Switch to {data.credit === 'unlimited' ? 'standard' : 'unlimited'}</Button>
+            </SpaceBetween>
+          </Container>
+        ) },
+        { id: 'serial', label: 'EC2 Serial Console', content: (
+          <Container header={<Header variant="h2" description="Text console access to instances, for boot and network problems.">EC2 Serial Console</Header>}>
+            {data.serial == null ? <Box>Not available</Box> : <Toggle checked={data.serial} onChange={({ detail }) => act(() => aws('ec2', detail.checked ? 'EnableSerialConsoleAccess' : 'DisableSerialConsoleAccess'), `Serial console access ${detail.checked ? 'allowed' : 'blocked'}.`)}>Allow EC2 Serial Console access</Toggle>}
+          </Container>
+        ) },
+        { id: 'zones', label: 'Zones', content: <Table header={<Header variant="h2">Zones</Header>} items={data.azs} trackBy="ZoneName" columnDefinitions={[{ id: 'n', header: 'Zone name', cell: (z) => z.ZoneName }, { id: 'i', header: 'Zone ID', cell: (z) => z.ZoneId }, { id: 'g', header: 'Zone group', cell: (z) => z.GroupName || '-' }, { id: 's', header: 'Status', cell: (z) => z.OptInStatus || 'opt-in-not-required' }]} /> }
+      ]} />
+    </ContentLayout>
+  )
+}
+
+function ManageEbsEncryption() {
+  const notify = useNotify()
+  useHelp(settingsNotes.title, settingsNotes.body)
+  const [form, setForm] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const { data } = useData(async () => {
+    const dp = await loadDataProtection()
+    const aliases = ((await aws('kms', 'ListAliases').catch(() => ({}))).Aliases || []).filter((a) => a.TargetKeyId && !a.AliasName.startsWith('alias/aws/'))
+    setForm({ enc: !!dp.enc, key: dp.key || 'alias/aws/ebs' })
+    return { aliases }
+  })
+  if (!data || !form) return null
+  const keyOptions = [{ value: 'alias/aws/ebs', label: 'alias/aws/ebs', description: 'AWS managed key (default)' }, ...data.aliases.map((a) => ({ value: a.AliasName, label: a.AliasName, description: `Customer managed key ${a.TargetKeyId}` }))]
+  async function update() {
+    setBusy(true)
+    try {
+      await aws('ec2', form.enc ? 'EnableEbsEncryptionByDefault' : 'DisableEbsEncryptionByDefault')
+      let note = ''
+      if (form.enc) {
+        try { await aws('ec2', 'ModifyEbsDefaultKmsKeyId', { KmsKeyId: form.key }) } catch (e) {
+          if (!/NotImplemented/.test(e.name + e.message)) throw e
+          try { localStorage.setItem(KEY_STORE, form.key) } catch {}
+          note = ' (The emulator cannot store a default key, so the key choice is kept in this console only.)'
+        }
+      }
+      notify('success', `EBS encryption by default ${form.enc ? `enabled with ${form.key}` : 'disabled'}.${note}`)
+      location.hash = '/ec2/settings'
+    } catch (e) { notify('error', errText(e)) }
+    setBusy(false)
+  }
+  return (
+    <ContentLayout header={<SpaceBetween size="m"><BreadcrumbGroup items={crumbs(EC2, ['Settings', '#/ec2/settings'], ['EBS encryption', '#/ec2/settings/ebs-encryption'])} /><Header variant="h1" description="Applies to new volumes and snapshot copies in US East (N. Virginia). Existing volumes do not change.">Manage EBS encryption</Header></SpaceBetween>}>
+      <SpaceBetween size="l">
+        <Container header={<Header variant="h2">EBS encryption</Header>}>
+          <SpaceBetween size="l">
+            <FormField label="Always encrypt new EBS volumes"><Checkbox checked={form.enc} onChange={({ detail }) => setForm({ ...form, enc: detail.checked })}>Enable</Checkbox></FormField>
+            {form.enc && (
+              <FormField label="Default encryption key" description="Used when a volume or snapshot copy does not name a key. A customer managed key lets you control rotation, the key policy and sharing with other accounts." secondaryControl={<Button href="#/kms" variant="link">Create a KMS key</Button>}>
+                <Select selectedOption={keyOptions.find((o) => o.value === form.key) || keyOptions[0]} options={keyOptions} onChange={({ detail }) => setForm({ ...form, key: detail.selectedOption.value })} />
+              </FormField>
+            )}
           </SpaceBetween>
         </Container>
-        <Container header={<Header variant="h2" description="Text console access to instances, for boot and network problems.">EC2 Serial Console</Header>}>
-          {data.serial == null ? <Box>Not available</Box> : <Toggle checked={data.serial} onChange={({ detail }) => act(() => aws('ec2', detail.checked ? 'EnableSerialConsoleAccess' : 'DisableSerialConsoleAccess'), `Serial console access ${detail.checked ? 'allowed' : 'blocked'}.`)}>Allow EC2 Serial Console access</Toggle>}
+        <SpaceBetween direction="horizontal" size="xs">
+          <Button variant="link" href="#/ec2/settings">Cancel</Button>
+          <Button variant="primary" loading={busy} onClick={update}>Update EBS encryption</Button>
+        </SpaceBetween>
+      </SpaceBetween>
+    </ContentLayout>
+  )
+}
+
+function ManageSnapshotBpa() {
+  const notify = useNotify()
+  useHelp(settingsNotes.title, settingsNotes.body)
+  const [state, setState] = useState(null)
+  useData(async () => { const s = await aws('ec2', 'GetSnapshotBlockPublicAccessState').then((x) => x.State).catch(() => 'unblocked'); setState(s); return s })
+  if (!state) return null
+  const on = state !== 'unblocked'
+  return (
+    <ContentLayout header={<SpaceBetween size="m"><BreadcrumbGroup items={crumbs(EC2, ['Settings', '#/ec2/settings'], ['Snapshots', '#/ec2/settings/snapshot-bpa'])} /><Header variant="h1">Manage block public access for EBS snapshots</Header></SpaceBetween>}>
+      <SpaceBetween size="l">
+        <Container header={<Header variant="h2">Public access</Header>}>
+          <SpaceBetween size="m">
+            <Checkbox checked={on} onChange={({ detail }) => setState(detail.checked ? 'block-all-sharing' : 'unblocked')}>Block public access</Checkbox>
+            {on && <RadioGroup value={state} onChange={({ detail }) => setState(detail.value)} items={[{ value: 'block-all-sharing', label: 'Block all public sharing', description: 'Snapshots already shared publicly stop being public too.' }, { value: 'block-new-sharing', label: 'Block new public sharing', description: 'Already public snapshots stay public; nothing new can be shared.' }]} />}
+          </SpaceBetween>
         </Container>
+        <SpaceBetween direction="horizontal" size="xs">
+          <Button variant="link" href="#/ec2/settings">Cancel</Button>
+          <Button variant="primary" onClick={async () => { try { if (on) await aws('ec2', 'EnableSnapshotBlockPublicAccess', { State: state }); else await aws('ec2', 'DisableSnapshotBlockPublicAccess'); notify('success', `Snapshot public access: ${SNAP_BPA[on ? state : 'unblocked']}.`); location.hash = '/ec2/settings' } catch (e) { notify('error', errText(e)) } }}>Update</Button>
+        </SpaceBetween>
+      </SpaceBetween>
+    </ContentLayout>
+  )
+}
+
+function ManageAmiBpa() {
+  const notify = useNotify()
+  useHelp(settingsNotes.title, settingsNotes.body)
+  const [on, setOn] = useState(null)
+  useData(async () => { const s = await aws('ec2', 'GetImageBlockPublicAccessState').then((x) => x.ImageBlockPublicAccessState).catch(() => 'unblocked'); setOn(s !== 'unblocked'); return s })
+  if (on == null) return null
+  return (
+    <ContentLayout header={<SpaceBetween size="m"><BreadcrumbGroup items={crumbs(EC2, ['Settings', '#/ec2/settings'], ['AMIs', '#/ec2/settings/ami-bpa'])} /><Header variant="h1">Manage block public access for AMIs</Header></SpaceBetween>}>
+      <SpaceBetween size="l">
+        <Container header={<Header variant="h2" description="Turned on by default for new accounts since 2023. Already public AMIs stay public.">Public access</Header>}>
+          <Checkbox checked={on} onChange={({ detail }) => setOn(detail.checked)}>Block new public sharing</Checkbox>
+        </Container>
+        <SpaceBetween direction="horizontal" size="xs">
+          <Button variant="link" href="#/ec2/settings">Cancel</Button>
+          <Button variant="primary" onClick={async () => { try { if (on) await aws('ec2', 'EnableImageBlockPublicAccess', { ImageBlockPublicAccessState: 'block-new-sharing' }); else await aws('ec2', 'DisableImageBlockPublicAccess'); notify('success', `AMI public sharing ${on ? 'blocked' : 'allowed'}.`); location.hash = '/ec2/settings' } catch (e) { notify('error', errText(e)) } }}>Update</Button>
+        </SpaceBetween>
       </SpaceBetween>
     </ContentLayout>
   )
@@ -457,6 +596,9 @@ export default {
     r(/^\/ec2\/lifecycle\/create$/, () => <CreateLifecycle />, '#/ec2/lifecycle', 'form', 'Create lifecycle policy'),
     r(/^\/ec2\/enis$/, () => <NetworkInterfaces />, '#/ec2/enis', 'table', 'Network interfaces'),
     r(/^\/elb\/trust$/, () => <TrustStores />, '#/elb/trust', 'table', 'Trust stores'),
-    r(/^\/ec2\/settings$/, () => <Settings />, '#/ec2/settings', 'default', 'EC2 settings')
+    r(/^\/ec2\/settings$/, () => <Settings />, '#/ec2/settings', 'default', 'EC2 settings'),
+    r(/^\/ec2\/settings\/ebs-encryption$/, () => <ManageEbsEncryption />, '#/ec2/settings', 'default', 'Manage EBS encryption'),
+    r(/^\/ec2\/settings\/snapshot-bpa$/, () => <ManageSnapshotBpa />, '#/ec2/settings', 'default', 'Block public access for EBS snapshots'),
+    r(/^\/ec2\/settings\/ami-bpa$/, () => <ManageAmiBpa />, '#/ec2/settings', 'default', 'Block public access for AMIs')
   ]
 }
