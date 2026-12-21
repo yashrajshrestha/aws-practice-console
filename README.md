@@ -8,6 +8,8 @@ Built with [Cloudscape](https://cloudscape.design/), the open-source design syst
 It is a personal learning project for the **AWS Solutions Architect – Associate (SAA-C03)** exam.
 It is **not made or endorsed by AWS** and never talks to a real AWS account.
 
+![Practice Console home page, with the service menu and the "Local emulator, not real AWS" banner](docs/screenshot.jpg)
+
 > Why: many students (in Nepal and elsewhere) can't open an AWS account without an
 > international card, or are scared of a surprise bill. This lets them practise anyway.
 
